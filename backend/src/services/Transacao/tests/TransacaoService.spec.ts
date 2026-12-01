@@ -204,7 +204,8 @@ describe('TransacaoService — updateTransacao aplica novas associações (issue
     delete: jest.fn(),
     findById: jest.fn(),
     findAll: jest.fn(),
-    findHistoricoDescricoes: jest.fn()
+    findHistoricoDescricoes: jest.fn(),
+    findMetricasSugestao: jest.fn()
   };
   const contaRepo: jest.Mocked<IContaRepo> = {
     findById: jest.fn(),

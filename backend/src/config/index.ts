@@ -96,9 +96,15 @@ export default {
     },
 
     ai: {
+        // Token Hugging Face, só para o Space (camada 2).
         hfToken: process.env.HF_TOKEN,
-        // Modelo do LLM (camada 3): tem de ser servido por um dos Inference Providers ativos na conta HF.
-        model: process.env.HF_MODEL ?? 'Qwen/Qwen2.5-7B-Instruct',
+        // LLM (camada 3, F0011): API compatível com a da OpenAI, Groq por omissão; sem LLM_API_KEY a camada é saltada.
+        llm: {
+            baseUrl: process.env.LLM_BASE_URL ?? 'https://api.groq.com/openai/v1',
+            apiKey: process.env.LLM_API_KEY,
+            model: process.env.LLM_MODEL ?? 'llama-3.1-8b-instant',
+            timeoutMs: Number(process.env.LLM_TIMEOUT_MS ?? 8000),
+        },
         // Categorizador Space (camada 2 da sugestão, F0009): id "owner/nome" ou URL; sem ele a camada é saltada.
         spaceId: process.env.HF_SPACE_ID,
         spaceTimeoutMs: Number(process.env.IA_SPACE_TIMEOUT_MS ?? 8000),

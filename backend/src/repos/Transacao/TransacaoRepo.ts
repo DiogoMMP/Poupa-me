@@ -1,7 +1,7 @@
 ﻿import { Service, Inject } from 'typedi';
 import type { DataSource, Repository } from 'typeorm';
 import type ITransacaoRepo from './IRepos/ITransacaoRepo.js';
-import type { IHistoricoDescricao } from './IRepos/ITransacaoRepo.js';
+import type { IHistoricoDescricao, IMetricaSugestaoLinha } from './IRepos/ITransacaoRepo.js';
 import { TransacaoMap } from '../../mappers/TransacaoMap.js';
 import { TransacaoEntity } from '../../persistence/entities/TransacaoEntity.js';
 import { Transacao } from '../../domain/Transacao/Entities/Transacao.js';
@@ -458,6 +458,45 @@ export default class TransacaoRepo implements ITransacaoRepo {
             }));
         } catch (err) {
             this.logger.error('TransacaoRepo.findHistoricoDescricoes error: %o', err);
+            throw err;
+        }
+    }
+
+    /**
+     * Counts the transações with a suggestion created since `desde`, per (origem, ano, mes of created_at), and how many
+     * of them kept the suggested categoria. Without userDomainId (Admin) every user is counted.
+     */
+    public async findMetricasSugestao(userDomainId: string | undefined, desde: Date): Promise<IMetricaSugestaoLinha[]> {
+        try {
+            const query = this.repo.createQueryBuilder('t')
+                .select('t.origemSugestao', 'origem')
+                .addSelect('EXTRACT(YEAR FROM t.createdAt)', 'ano')
+                .addSelect('EXTRACT(MONTH FROM t.createdAt)', 'mes')
+                .addSelect('COUNT(*)', 'sugestoes')
+                .addSelect('SUM(CASE WHEN t.categoriaId = t.categoriaSugeridaId THEN 1 ELSE 0 END)', 'aceites')
+                .where('t.categoriaSugeridaId IS NOT NULL')
+                .andWhere('t.origemSugestao IS NOT NULL')
+                .andWhere('t.isPagamentoCartao = false')
+                .andWhere('t.createdAt >= :desde', { desde });
+            if (userDomainId) {
+                query.andWhere('t.userDomainId = :userDomainId', { userDomainId });
+            }
+
+            const rows = await query
+                .groupBy('t.origemSugestao')
+                .addGroupBy('EXTRACT(YEAR FROM t.createdAt)')
+                .addGroupBy('EXTRACT(MONTH FROM t.createdAt)')
+                .getRawMany<{ origem: string; ano: string | number; mes: string | number; sugestoes: string | number; aceites: string | number }>();
+
+            return rows.map(r => ({
+                origem: String(r.origem),
+                ano: Number(r.ano),
+                mes: Number(r.mes),
+                sugestoes: Number(r.sugestoes),
+                aceites: Number(r.aceites)
+            }));
+        } catch (err) {
+            this.logger.error('TransacaoRepo.findMetricasSugestao error: %o', err);
             throw err;
         }
     }

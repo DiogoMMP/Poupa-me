@@ -1,17 +1,20 @@
 import { Service, Inject } from 'typedi';
-import { InferenceClient } from "@huggingface/inference";
 import config from '../../config/index.js';
 import { Result } from '../../core/logic/Result.js';
 import { Guard } from '../../core/logic/Guard.js';
 import type ICategoriaRepo from '../../repos/Categoria/ICategoriaRepo.js';
 import type IGrupoCategoriaRepo from '../../repos/GrupoCategoria/IGrupoCategoriaRepo.js';
 import type ITransacaoRepo from '../../repos/Transacao/IRepos/ITransacaoRepo.js';
+import type { IMetricaSugestaoLinha } from '../../repos/Transacao/IRepos/ITransacaoRepo.js';
 import type IIACategorizacaoService from './IIACategorizacaoService.js';
 import type { ISugestaoCategoriaDTO } from '../../dto/ISugestaoCategoriaDTO.js';
+import type { IContagemSugestaoDTO, IMetricasSugestaoDTO } from '../../dto/IMetricasSugestaoDTO.js';
+import { ORIGENS_SUGESTAO } from '../../domain/Transacao/ValueObjects/OrigemSugestao.js';
 import type { Categoria } from '../../domain/Categoria/Entities/Categoria.js';
 import { CategoriaMap } from '../../mappers/CategoriaMap.js';
 import { normalizarDescricao } from '../../utils/normalizarDescricao.js';
 import CategorizadorSpaceClient from './CategorizadorSpaceClient.js';
+import LlmClient from './LlmClient.js';
 
 /** Case- and accent-insensitive form of a categoria nome, to compare with IA_CATEGORIAS_EXCLUIDAS. */
 function normalizarNome(nome: string): string {
@@ -25,17 +28,64 @@ export function nomeDoMovimento(tipo?: 'Entrada' | 'Saída'): string {
     return 'transação';
 }
 
+/** First instant counted by the suggestion metrics: day 1, 00:00 (server time), of the month 11 months before `agora`. */
+export function inicioDasMetricas(agora: Date): Date {
+    return new Date(agora.getFullYear(), agora.getMonth() - 11, 1);
+}
+
+function contagem(sugestoes: number, aceites: number): IContagemSugestaoDTO {
+    return { sugestoes, aceites, taxaAcerto: sugestoes > 0 ? aceites / sugestoes : null };
+}
+
+/**
+ * Aggregates the metric rows of the last 12 months (F0011): always the 3 origens in their order and the 12 months from
+ * the oldest to the current one, with zeros where there is no data. Rows with an unknown origem, or outside the 12
+ * months, are ignored, so the total is the sum of both porOrigem and porMes.
+ */
+export function agregarMetricas(linhas: IMetricaSugestaoLinha[], agora: Date): IMetricasSugestaoDTO {
+    const desde = inicioDasMetricas(agora);
+    const meses = Array.from({ length: 12 }, (_, i) => {
+        const inicio = new Date(desde.getFullYear(), desde.getMonth() + i, 1);
+        return { ano: inicio.getFullYear(), mes: inicio.getMonth() + 1, sugestoes: 0, aceites: 0 };
+    });
+    const origens = new Map(ORIGENS_SUGESTAO.map(origem => [origem as string, { sugestoes: 0, aceites: 0 }]));
+
+    for (const linha of linhas) {
+        const daOrigem = origens.get(linha.origem);
+        const doMes = meses.find(m => m.ano === linha.ano && m.mes === linha.mes);
+        if (!daOrigem || !doMes) continue;
+        daOrigem.sugestoes += linha.sugestoes;
+        daOrigem.aceites += linha.aceites;
+        doMes.sugestoes += linha.sugestoes;
+        doMes.aceites += linha.aceites;
+    }
+
+    const porOrigem = ORIGENS_SUGESTAO.map(origem => {
+        const { sugestoes, aceites } = origens.get(origem) ?? { sugestoes: 0, aceites: 0 };
+        return { origem, ...contagem(sugestoes, aceites) };
+    });
+    const totalSugestoes = porOrigem.reduce((soma, o) => soma + o.sugestoes, 0);
+    const totalAceites = porOrigem.reduce((soma, o) => soma + o.aceites, 0);
+
+    return {
+        desde: `${desde.getFullYear()}-${String(desde.getMonth() + 1).padStart(2, '0')}-01`,
+        total: contagem(totalSugestoes, totalAceites),
+        porOrigem,
+        porMes: meses.map(({ ano, mes, sugestoes, aceites }) => ({ ano, mes, ...contagem(sugestoes, aceites) }))
+    };
+}
+
 /**
  * Suggests a categoria for a transação description in layers, stopping at the first accepted answer (F0009):
  * 1. the user's own history (same normalized descricao);
  * 2. the categorizador Space, when configured and confident enough;
- * 3. the LLM on HF Inference.
+ * 3. the LLM, through an OpenAI-compatible API (Groq by default, F0011).
  * Every layer only chooses among the same candidatas: active categorias that fit the tipo, without the excluded
  * names (IA_CATEGORIAS_EXCLUIDAS) and without the categorias with a papel, which only the system assigns.
  */
 @Service()
 export default class AICategorizationService implements IIACategorizacaoService {
-    private client: InferenceClient;
+    private llmClient: LlmClient | null;
     private spaceClient: CategorizadorSpaceClient | null;
 
     constructor(
@@ -44,8 +94,9 @@ export default class AICategorizationService implements IIACategorizacaoService 
         @Inject('TransacaoRepo') private transacaoRepo: ITransacaoRepo,
         @Inject('logger') private logger: { error: (...args: unknown[]) => void, info: (...args: unknown[]) => void }
     ) {
-        // Initialize the client with your HF_TOKEN
-        this.client = new InferenceClient(config.ai.hfToken);
+        // Without LLM_API_KEY the LLM layer is skipped
+        const { apiKey, baseUrl, model, timeoutMs } = config.ai.llm;
+        this.llmClient = apiKey ? new LlmClient({ baseUrl, apiKey, model, timeoutMs }, logger) : null;
         // Without HF_SPACE_ID the model layer is skipped
         this.spaceClient = config.ai.spaceId
             ? new CategorizadorSpaceClient(
@@ -116,6 +167,22 @@ export default class AICategorizationService implements IIACategorizacaoService 
     }
 
     /**
+     * Accuracy of the suggestion over the last 12 months (F0011): suggestions made, accepted and the rate, in total, per
+     * origem and per month.
+     * @param userId - The user whose transações are counted; undefined (Admin) counts every user.
+     */
+    public async obterMetricas(userId: string | undefined): Promise<Result<IMetricasSugestaoDTO>> {
+        try {
+            const agora = new Date();
+            const linhas = await this.transacaoRepo.findMetricasSugestao(userId, inicioDasMetricas(agora));
+            return Result.ok<IMetricasSugestaoDTO>(agregarMetricas(linhas, agora));
+        } catch (e) {
+            this.logger.error('AICategorizationService: erro ao calcular as métricas da sugestão: %o', e);
+            return Result.fail<IMetricasSugestaoDTO>('Erro ao calcular as métricas da sugestão');
+        }
+    }
+
+    /**
      * Active categorias the suggestion may return for the tipo. A categoria fits the tipo when it has no group or its
      * group's tipo is that tipo or "Ambos" (same rule as the frontend selects, F0008); one whose group is not active is
      * treated as without group, as GET /categoria does. Without tipo every non-excluded categoria is a candidata.
@@ -175,6 +242,7 @@ export default class AICategorizationService implements IIACategorizacaoService 
      * Errors move on (the caller may still fall back to a low-confidence model answer).
      */
     private async sugerirPeloLlm(description: string, candidatas: Categoria[], tipo?: 'Entrada' | 'Saída'): Promise<Categoria | null> {
+        if (!this.llmClient) return null;
         try {
             const suggestion = await this.pedirAoLlm(description, candidatas.map(c => c.nome.value), tipo);
             if (!suggestion) return null;
@@ -197,29 +265,26 @@ export default class AICategorizationService implements IIACategorizacaoService 
     }
 
     /**
-     * The HF Inference call. Protected so that tests can replace it without reaching the network.
-     * @returns The raw answer of the model, or undefined when it answered nothing.
+     * The LLM call. Protected so that tests can replace it without reaching the network.
+     * @returns The raw answer of the model, or undefined when it answered nothing or the call failed.
      */
     protected async pedirAoLlm(description: string, labels: string[], tipo?: 'Entrada' | 'Saída'): Promise<string | undefined> {
+        if (!this.llmClient) return undefined;
         const movimento = nomeDoMovimento(tipo);
-        const chatCompletion = await this.client.chatCompletion({
-            model: config.ai.model,
-            messages: [
-                {
-                    role: "system",
-                    content: `Tu és o motor de IA da app "Poupa-me".
+        const resposta = await this.llmClient.completar([
+            {
+                role: "system",
+                content: `Tu és o motor de IA da app "Poupa-me".
                     O teu objetivo é ler a descrição de uma ${movimento} e escolher a melhor categoria.
                     Categorias disponíveis: [${labels.join(', ')}].
                     Responde APENAS com o nome da categoria exato. Não uses pontuação.`
-                },
-                {
-                    role: "user",
-                    content: `A ${movimento} é: "${description}"`
-                },
-            ],
-            max_tokens: 15,
-        });
+            },
+            {
+                role: "user",
+                content: `A ${movimento} é: "${description}"`
+            },
+        ], 15);
 
-        return chatCompletion.choices[0]?.message?.content ?? undefined;
+        return resposta ?? undefined;
     }
 }

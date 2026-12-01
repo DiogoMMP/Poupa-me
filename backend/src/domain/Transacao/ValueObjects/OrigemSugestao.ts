@@ -4,7 +4,7 @@ import {ValueObject} from "../../../core/domain/ValueObject.js";
 
 /**
  * Valid origens of an automatic categoria suggestion: the layer that proposed it.
- * "historico" (the user's own past transactions), "modelo" (the categorizador Space) or "llm" (HF Inference).
+ * "historico" (the user's own past transactions), "modelo" (the categorizador Space) or "llm" (the LLM).
  */
 export type OrigemSugestaoType = "historico" | "modelo" | "llm";
 

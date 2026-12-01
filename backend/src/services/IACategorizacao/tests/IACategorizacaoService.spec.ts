@@ -1,6 +1,6 @@
 import { jest, describe, it, expect, beforeEach } from '@jest/globals';
 import config from '../../../config/index.js';
-import AICategorizationService, { nomeDoMovimento } from '../IACategorizacaoService.js';
+import AICategorizationService, { nomeDoMovimento, agregarMetricas, inicioDasMetricas } from '../IACategorizacaoService.js';
 import type { Result } from '../../../core/logic/Result.js';
 import type { ISugestaoCategoriaDTO } from '../../../dto/ISugestaoCategoriaDTO.js';
 import CategorizadorSpaceClient from '../CategorizadorSpaceClient.js';
@@ -12,7 +12,7 @@ import { UniqueEntityID } from '../../../core/domain/UniqueEntityID.js';
 import type ICategoriaRepo from '../../../repos/Categoria/ICategoriaRepo.js';
 import type IGrupoCategoriaRepo from '../../../repos/GrupoCategoria/IGrupoCategoriaRepo.js';
 import type ITransacaoRepo from '../../../repos/Transacao/IRepos/ITransacaoRepo.js';
-import type { IHistoricoDescricao } from '../../../repos/Transacao/IRepos/ITransacaoRepo.js';
+import type { IHistoricoDescricao, IMetricaSugestaoLinha } from '../../../repos/Transacao/IRepos/ITransacaoRepo.js';
 
 const USER = 'USR00000000001';
 
@@ -55,7 +55,7 @@ function sugestaoDe(result: Result<ISugestaoCategoriaDTO | null>): ISugestaoCate
   return sugestao;
 }
 
-/** Replaces the HF Inference call, so no test reaches the network. */
+/** Replaces the LLM call, so no test reaches the network. */
 class ServicoTeste extends AICategorizationService {
   public llm = jest.fn<(description: string, labels: string[]) => Promise<string | undefined>>();
   public tiposPedidos: Array<'Entrada' | 'Saída' | undefined> = [];
@@ -78,8 +78,10 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
   let historico: IHistoricoDescricao[];
   let predict: jest.SpiedFunction<CategorizadorSpaceClient['predict']>;
 
-  function criarServico(comSpace: boolean) {
+  function criarServico(comSpace: boolean, comLlm = true) {
     config.ai.spaceId = comSpace ? 'teste/categorizador' : undefined;
+    // A fake key: pedirAoLlm is replaced, so it never reaches the network
+    config.ai.llm.apiKey = comLlm ? 'chave-falsa' : undefined;
     config.ai.limiarConfianca = 0.6;
     config.ai.categoriasExcluidas = ['Outros', 'Sem Categoria'];
 
@@ -98,7 +100,7 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
       transacaoRepo as unknown as ITransacaoRepo,
       logger
     );
-    return { service, transacaoRepo };
+    return { service, transacaoRepo, logger };
   }
 
   beforeEach(() => {
@@ -188,6 +190,18 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
 
     expect(sugestaoDe(result).origem).toBe('llm');
     expect(predict).not.toHaveBeenCalled();
+  });
+
+  it('sem LLM_API_KEY, o LLM não é chamado e, sem histórico nem modelo, não há sugestão (F0011)', async () => {
+    const { service, logger } = criarServico(false, false);
+    service.llm.mockResolvedValue('Supermercado');
+
+    const result = await service.suggestCategory('Continente', USER, 'Saída');
+
+    expect(result.isSuccess).toBe(true);
+    expect(result.getValue()).toBeNull();
+    expect(service.llm).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
   });
 
   it('o tipo filtra as candidatas: grupo do tipo, Ambos ou sem grupo', async () => {
@@ -297,5 +311,105 @@ describe('CategorizadorSpaceClient.validar — contrato do Space', () => {
     ['vazia', []]
   ])('rejeita %s', (_caso, resposta) => {
     expect(CategorizadorSpaceClient.validar(resposta, candidatas)).toEqual({ valida: false, previsao: null });
+  });
+});
+
+describe('agregarMetricas — métricas da sugestão (F0011)', () => {
+  // 15 Mar 2026: the 12 months go from Apr 2025 to Mar 2026, across the turn of the year
+  const AGORA = new Date(2026, 2, 15, 10, 30);
+
+  function linhaMetrica(origem: string, ano: number, mes: number, sugestoes: number, aceites: number): IMetricaSugestaoLinha {
+    return { origem, ano, mes, sugestoes, aceites };
+  }
+
+  it('desde é o dia 1, 00:00, do mês 11 meses antes do atual', () => {
+    expect(inicioDasMetricas(AGORA)).toEqual(new Date(2025, 3, 1, 0, 0, 0, 0));
+    expect(agregarMetricas([], AGORA).desde).toBe('2025-04-01');
+    expect(agregarMetricas([], new Date(2026, 10, 15)).desde).toBe('2025-12-01');
+  });
+
+  it('sem linhas: 3 origens por ordem e 12 meses, tudo a zero e taxa null', () => {
+    const metricas = agregarMetricas([], AGORA);
+
+    expect(metricas.total).toEqual({ sugestoes: 0, aceites: 0, taxaAcerto: null });
+    expect(metricas.porOrigem.map(o => o.origem)).toEqual(['historico', 'modelo', 'llm']);
+    expect(metricas.porOrigem.every(o => o.sugestoes === 0 && o.taxaAcerto === null)).toBe(true);
+    expect(metricas.porMes).toHaveLength(12);
+    expect(metricas.porMes.every(m => m.sugestoes === 0 && m.taxaAcerto === null)).toBe(true);
+  });
+
+  it('os 12 meses vão do mais antigo ao atual, com a passagem de ano', () => {
+    const meses = agregarMetricas([], AGORA).porMes.map(m => `${m.ano}-${m.mes}`);
+
+    expect(meses).toEqual([
+      '2025-4', '2025-5', '2025-6', '2025-7', '2025-8', '2025-9', '2025-10', '2025-11', '2025-12',
+      '2026-1', '2026-2', '2026-3'
+    ]);
+  });
+
+  it('soma as linhas por origem e por mês, e os totais são a soma das linhas', () => {
+    const metricas = agregarMetricas([
+      linhaMetrica('historico', 2025, 12, 4, 4),
+      linhaMetrica('llm', 2025, 12, 2, 1),
+      linhaMetrica('llm', 2026, 3, 4, 1),
+      linhaMetrica('modelo', 2026, 1, 5, 3)
+    ], AGORA);
+
+    expect(metricas.total).toEqual({ sugestoes: 15, aceites: 9, taxaAcerto: 9 / 15 });
+    expect(metricas.porOrigem).toEqual([
+      { origem: 'historico', sugestoes: 4, aceites: 4, taxaAcerto: 1 },
+      { origem: 'modelo', sugestoes: 5, aceites: 3, taxaAcerto: 0.6 },
+      { origem: 'llm', sugestoes: 6, aceites: 2, taxaAcerto: 2 / 6 }
+    ]);
+    expect(metricas.porMes.find(m => m.ano === 2025 && m.mes === 12)).toEqual({ ano: 2025, mes: 12, sugestoes: 6, aceites: 5, taxaAcerto: 5 / 6 });
+    expect(metricas.porMes.find(m => m.ano === 2026 && m.mes === 3)).toEqual({ ano: 2026, mes: 3, sugestoes: 4, aceites: 1, taxaAcerto: 0.25 });
+    expect(metricas.porMes.find(m => m.ano === 2026 && m.mes === 2)?.taxaAcerto).toBeNull();
+  });
+
+  it('uma origem desconhecida é ignorada', () => {
+    const metricas = agregarMetricas([
+      linhaMetrica('historico', 2026, 2, 2, 1),
+      linhaMetrica('manual', 2026, 2, 10, 10)
+    ], AGORA);
+
+    expect(metricas.total).toEqual({ sugestoes: 2, aceites: 1, taxaAcerto: 0.5 });
+    expect(metricas.porMes.find(m => m.ano === 2026 && m.mes === 2)?.sugestoes).toBe(2);
+  });
+});
+
+describe('AICategorizationService.obterMetricas (F0011)', () => {
+  function criar(findMetricasSugestao: jest.Mock<(userDomainId: string | undefined, desde: Date) => Promise<IMetricaSugestaoLinha[]>>) {
+    config.ai.llm.apiKey = undefined;
+    config.ai.spaceId = undefined;
+    const logger = { error: jest.fn(), info: jest.fn() };
+    const service = new AICategorizationService(
+      {} as unknown as ICategoriaRepo,
+      {} as unknown as IGrupoCategoriaRepo,
+      { findMetricasSugestao } as unknown as ITransacaoRepo,
+      logger
+    );
+    return { service, logger };
+  }
+
+  it('pede ao repo as linhas do utilizador desde o início do período', async () => {
+    const find = jest.fn<(userDomainId: string | undefined, desde: Date) => Promise<IMetricaSugestaoLinha[]>>(async () => []);
+    const { service } = criar(find);
+
+    const result = await service.obterMetricas(USER);
+
+    expect(result.isSuccess).toBe(true);
+    expect(find).toHaveBeenCalledWith(USER, inicioDasMetricas(new Date()));
+    expect(result.getValue().porMes).toHaveLength(12);
+  });
+
+  it('um erro do repo dá uma falha com mensagem', async () => {
+    const find = jest.fn<(userDomainId: string | undefined, desde: Date) => Promise<IMetricaSugestaoLinha[]>>(async () => { throw new Error('BD em baixo'); });
+    const { service, logger } = criar(find);
+
+    const result = await service.obterMetricas(undefined);
+
+    expect(result.isFailure).toBe(true);
+    expect(result.error).toBe('Erro ao calcular as métricas da sugestão');
+    expect(logger.error).toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { Service, Inject } from 'typedi';
-import { type AuthenticatedRequest } from '../../api/middlewares/isAuth.js';
+import { type AuthenticatedRequest, getEffectiveUserId } from '../../api/middlewares/isAuth.js';
 import type IIACategorizacaoController from './IIACategorizacaoController.js';
 import type IIACategorizacaoService from '../../services/IACategorizacao/IIACategorizacaoService.js';
 
@@ -49,6 +49,25 @@ export default class IACategorizacaoController implements IIACategorizacaoContro
             }
 
             return res.status(200).json(sugestao);
+        } catch (e) {
+            next(e);
+        }
+    }
+
+    /**
+     * Endpoint with the accuracy of the suggestion over the last 12 months: the caller's own transações, or every
+     * user's for an Admin.
+     */
+    public async obterMetricas(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
+        try {
+            const userId = getEffectiveUserId(req as AuthenticatedRequest);
+            const result = await this.aiCategorizacaoService.obterMetricas(userId);
+
+            if (result.isFailure) {
+                return res.status(500).json({ error: result.error });
+            }
+
+            return res.status(200).json(result.getValue());
         } catch (e) {
             next(e);
         }
