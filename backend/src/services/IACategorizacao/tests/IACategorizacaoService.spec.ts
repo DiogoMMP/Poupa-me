@@ -4,6 +4,7 @@ import AICategorizationService, { nomeDoMovimento, agregarMetricas, inicioDasMet
 import type { Result } from '../../../core/logic/Result.js';
 import type { ISugestaoCategoriaDTO } from '../../../dto/ISugestaoCategoriaDTO.js';
 import CategorizadorSpaceClient from '../CategorizadorSpaceClient.js';
+import LlmClient from '../LlmClient.js';
 import { Categoria } from '../../../domain/Categoria/Entities/Categoria.js';
 import { PapelCategoria } from '../../../domain/Categoria/ValueObjects/PapelCategoria.js';
 import { Nome } from '../../../domain/Shared/ValueObjects/Nome.js';
@@ -100,7 +101,7 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
       transacaoRepo as unknown as ITransacaoRepo,
       logger
     );
-    return { service, transacaoRepo, logger };
+    return { service, categoriaRepo, grupoCategoriaRepo, transacaoRepo, logger };
   }
 
   beforeEach(() => {
@@ -277,6 +278,35 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
     expect(sugestaoDe(result).origem).toBe('llm');
     expect(transacaoRepo.findHistoricoDescricoes).not.toHaveBeenCalled();
     expect(predict).not.toHaveBeenCalled();
+  });
+
+  it('pede ao LLM o modelo e os parâmetros da categorização (F0012)', async () => {
+    const categorizacaoOriginal = config.ai.llm.categorizacao;
+    // Sets the fake key and the repos; the real service is built below, with the real pedirAoLlm
+    const { categoriaRepo, grupoCategoriaRepo, transacaoRepo, logger } = criarServico(false);
+    config.ai.llm.categorizacao = { model: 'modelo-de-teste', maxTokens: 321, reasoningEffort: 'low', includeReasoning: false };
+    const completar = jest.spyOn(LlmClient.prototype, 'completar').mockResolvedValue('Supermercado');
+
+    try {
+      const service = new AICategorizationService(
+        categoriaRepo as unknown as ICategoriaRepo,
+        grupoCategoriaRepo as unknown as IGrupoCategoriaRepo,
+        transacaoRepo as unknown as ITransacaoRepo,
+        logger
+      );
+
+      const result = await service.suggestCategory('Pingo Doce', USER, 'Saída');
+
+      expect(sugestaoDe(result).origem).toBe('llm');
+      expect(completar).toHaveBeenCalledTimes(1);
+      expect(completar).toHaveBeenCalledWith(
+        expect.any(Array),
+        { model: 'modelo-de-teste', maxTokens: 321, reasoningEffort: 'low', includeReasoning: false }
+      );
+    } finally {
+      completar.mockRestore();
+      config.ai.llm.categorizacao = categorizacaoOriginal;
+    }
   });
 });
 

@@ -13,6 +13,18 @@ if (envFound.error) {
     }
 }
 
+function textoOpcional(valor: string | undefined): string | undefined {
+    if (valor === undefined || valor.trim().length === 0) return undefined;
+    return valor.trim();
+}
+
+function booleanoOpcional(valor: string | undefined): boolean | undefined {
+    const normalizado = valor?.trim().toLowerCase();
+    if (normalizado === 'true') return true;
+    if (normalizado === 'false') return false;
+    return undefined;
+}
+
 export default {
     port: parseInt(process.env.PORT || '10000', 10),
 
@@ -98,12 +110,17 @@ export default {
     ai: {
         // Token Hugging Face, só para o Space (camada 2).
         hfToken: process.env.HF_TOKEN,
-        // LLM (camada 3, F0011): API compatível com a da OpenAI, Groq por omissão; sem LLM_API_KEY a camada é saltada.
+        // LLM (F0011/F0012): ligação partilhada a uma API compatível com a da OpenAI (Groq por omissão); sem LLM_API_KEY o LLM é saltado. Cada uso tem o seu modelo e parâmetros (LLM_<USO>_*); REASONING_EFFORT e INCLUDE_REASONING vazios = não enviados (modelos sem raciocínio).
         llm: {
             baseUrl: process.env.LLM_BASE_URL ?? 'https://api.groq.com/openai/v1',
             apiKey: process.env.LLM_API_KEY,
-            model: process.env.LLM_MODEL ?? 'llama-3.1-8b-instant',
             timeoutMs: Number(process.env.LLM_TIMEOUT_MS ?? 8000),
+            categorizacao: {
+                model: process.env.LLM_CATEGORIZACAO_MODEL ?? 'openai/gpt-oss-20b',
+                maxTokens: Number(process.env.LLM_CATEGORIZACAO_MAX_TOKENS ?? 400),
+                reasoningEffort: textoOpcional(process.env.LLM_CATEGORIZACAO_REASONING_EFFORT ?? 'low'),
+                includeReasoning: booleanoOpcional(process.env.LLM_CATEGORIZACAO_INCLUDE_REASONING ?? 'false'),
+            },
         },
         // Categorizador Space (camada 2 da sugestão, F0009): id "owner/nome" ou URL; sem ele a camada é saltada.
         spaceId: process.env.HF_SPACE_ID,

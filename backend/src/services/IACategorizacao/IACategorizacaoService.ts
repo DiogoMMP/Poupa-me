@@ -95,8 +95,8 @@ export default class AICategorizationService implements IIACategorizacaoService 
         @Inject('logger') private logger: { error: (...args: unknown[]) => void, info: (...args: unknown[]) => void }
     ) {
         // Without LLM_API_KEY the LLM layer is skipped
-        const { apiKey, baseUrl, model, timeoutMs } = config.ai.llm;
-        this.llmClient = apiKey ? new LlmClient({ baseUrl, apiKey, model, timeoutMs }, logger) : null;
+        const { apiKey, baseUrl, timeoutMs } = config.ai.llm;
+        this.llmClient = apiKey ? new LlmClient({ baseUrl, apiKey, timeoutMs }, logger) : null;
         // Without HF_SPACE_ID the model layer is skipped
         this.spaceClient = config.ai.spaceId
             ? new CategorizadorSpaceClient(
@@ -283,7 +283,7 @@ export default class AICategorizationService implements IIACategorizacaoService 
                 role: "user",
                 content: `A ${movimento} é: "${description}"`
             },
-        ], 15);
+        ], config.ai.llm.categorizacao);
 
         return resposta ?? undefined;
     }
