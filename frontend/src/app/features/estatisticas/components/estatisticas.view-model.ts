@@ -9,6 +9,8 @@ import { EstatisticasModel, IGrupoEstatisticaModel } from '../models/estatistica
 import { corGrupoHex } from '../../../shared/constants/cores-grupo';
 import { EstatisticasMapper } from '../mappers/estatisticas.mapper';
 import { BancosModel } from '../../bancos/models/bancos.model';
+import { IaCategorizacaoService } from '../../ia-categorizacao/ia-categorizacao.service';
+import { MetricasSugestaoDTO } from '../../ia-categorizacao/dto/ia-categorizacao.dto';
 
 /** Vista do cartão de gastos. */
 export type VistaGastos = 'grupo' | 'categoria';
@@ -46,6 +48,11 @@ export class EstatisticasViewModel {
   private bancosService = inject(BancosService);
   private notification = inject(NotificationService);
   private selectedBancoService = inject(SelectedBancoService);
+  private iaCategorizacaoService = inject(IaCategorizacaoService);
+
+  /** Acerto da sugestão de categoria (últimos 12 meses, todas as contas); null até carregar ou se falhar. */
+  readonly metricasSugestao$ = new BehaviorSubject<MetricasSugestaoDTO | null>(null);
+  readonly isLoadingMetricas$ = new BehaviorSubject<boolean>(false);
 
   readonly estatisticas$ = new BehaviorSubject<EstatisticasModel | null>(null);
   readonly isLoading$ = new BehaviorSubject<boolean>(false);
@@ -106,6 +113,27 @@ export class EstatisticasViewModel {
           this.notification.error('Falha ao carregar bancos');
         }
         this.bancos$.next([]);
+      }
+    });
+  }
+
+  /**
+   * Carrega as métricas da sugestão de categoria. Não depende do banco nem dos filtros; uma falha só esconde o cartão.
+   */
+  loadMetricasSugestao(): void {
+    this.isLoadingMetricas$.next(true);
+    this.iaCategorizacaoService.getMetricas().subscribe({
+      next: (dto) => {
+        this.metricasSugestao$.next(dto);
+        this.isLoadingMetricas$.next(false);
+      },
+      error: (err: any) => {
+        if (err?.status !== 401) {
+          console.error('[FRONTEND] EstatisticasViewModel.loadMetricasSugestao -', err);
+          this.notification.error('Falha ao carregar as métricas da sugestão de categorias');
+        }
+        this.metricasSugestao$.next(null);
+        this.isLoadingMetricas$.next(false);
       }
     });
   }

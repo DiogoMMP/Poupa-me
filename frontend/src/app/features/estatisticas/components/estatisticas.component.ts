@@ -11,6 +11,7 @@ import { map, tap } from 'rxjs/operators';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { SelectComponent, AppSelectOption } from '../../../shared/components/select/select.component';
 import { CORES_GRUPO } from '../../../shared/constants/cores-grupo';
+import { OrigemSugestao } from '../../ia-categorizacao/dto/ia-categorizacao.dto';
 
 /** Cores das fatias quando não há cor de grupo (vista por categoria e detalhe de um grupo): a paleta, em ciclo. */
 const PALETA_FATIAS: string[] = Object.values(CORES_GRUPO);
@@ -24,7 +25,10 @@ export interface LinhaLegenda {
   cor: string;
 }
 
-const FORMATO_EURO = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Meses abreviados do eixo X do gráfico da taxa de acerto da sugestão. */
+const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+const FORMATO_EURO =new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Escapa texto para o HTML do tooltip do ngx-charts (os nomes das categorias são escritos pelo utilizador). */
 function escaparHtml(texto: string): string {
@@ -145,6 +149,25 @@ export class EstatisticasComponent implements OnInit {
     }] : [])
   );
 
+  // Cartão "Sugestão automática de categorias" (não depende do banco nem dos filtros)
+  metricasSugestao$ = this.vm.metricasSugestao$;
+  isLoadingMetricas$ = this.vm.isLoadingMetricas$;
+
+  /** Rótulos das origens da sugestão, na tabela do cartão. */
+  readonly rotuloOrigem: Record<OrigemSugestao, string> = {
+    historico: 'Histórico',
+    modelo: 'Modelo próprio',
+    llm: 'LLM'
+  };
+
+  /** Taxa de acerto por mês, em %, com os meses sem sugestões a 0 (eixo X "Mmm AA"). */
+  metricasChartData$ = this.metricasSugestao$.pipe(
+    map(metricas => metricas?.porMes.map(m => ({
+      name: `${MESES_CURTOS[m.mes - 1]} ${String(m.ano % 100).padStart(2, '0')}`,
+      value: m.taxaAcerto === null ? 0 : Math.round(m.taxaAcerto * 100)
+    })) ?? [])
+  );
+
   selectedMonth: number | '' = '';
   selectedYear: number | '' = '';
 
@@ -193,6 +216,7 @@ export class EstatisticasComponent implements OnInit {
     this.vm.setMonthYear(null, null);
 
     this.vm.loadBancos();
+    this.vm.loadMetricasSugestao();
   }
 
   hasActiveFilters(): boolean {

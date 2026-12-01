@@ -214,6 +214,75 @@
 
   </ng-container>
 
+  <!-- Sugestão automática de categorias: últimos 12 meses, todas as contas (sem banco nem filtros) -->
+  <div class="chart-card metricas-sugestao" *ngIf="(isLoadingMetricas$ | async) || (metricasSugestao$ | async)">
+    <h3 class="chart-title">
+      Sugestão automática de categorias
+      <span class="chart-subtitle">últimos 12 meses, todas as contas</span>
+    </h3>
+
+    <div *ngIf="isLoadingMetricas$ | async" class="loading-spinner">
+      A carregar dados...
+    </div>
+
+    <ng-container *ngIf="!(isLoadingMetricas$ | async) && (metricasSugestao$ | async) as metricas">
+      <div *ngIf="metricas.total.sugestoes === 0" class="empty-state">
+        Ainda não há transações criadas com sugestão automática.
+      </div>
+
+      <ng-container *ngIf="metricas.total.sugestoes > 0">
+        <div class="metricas-resumo">
+          <div class="metricas-numero">
+            <p class="resumo-label">Sugestões feitas</p>
+            <span class="resumo-value">{{ metricas.total.sugestoes }}</span>
+          </div>
+          <div class="metricas-numero">
+            <p class="resumo-label">Sugestões aceites</p>
+            <span class="resumo-value">{{ metricas.total.aceites }}</span>
+          </div>
+          <div class="metricas-numero">
+            <p class="resumo-label">Taxa de acerto</p>
+            <span class="resumo-value">{{ metricas.total.taxaAcerto === null ? '—' : (metricas.total.taxaAcerto * 100 | number:'1.0-0') + '%' }}</span>
+          </div>
+        </div>
+
+        <div class="metricas-detalhe">
+          <table class="grupo-detalhe-tabela">
+            <thead>
+              <tr>
+                <th scope="col">Origem</th>
+                <th scope="col" class="num">Sugestões</th>
+                <th scope="col" class="num">Aceites</th>
+                <th scope="col" class="num">Taxa</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let o of metricas.porOrigem">
+                <td>{{ rotuloOrigem[o.origem] }}</td>
+                <td class="num">{{ o.sugestoes }}</td>
+                <td class="num">{{ o.aceites }}</td>
+                <td class="num">{{ o.taxaAcerto === null ? '—' : (o.taxaAcerto * 100 | number:'1.0-0') + '%' }}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="chart-wrapper">
+            <ngx-charts-bar-vertical
+              [results]="(metricasChartData$ | async) ?? []"
+              [xAxis]="true"
+              [yAxis]="true"
+              [showXAxisLabel]="true"
+              [showYAxisLabel]="true"
+              [yScaleMax]="100"
+              xAxisLabel="Mês"
+              yAxisLabel="Taxa de acerto (%)">
+            </ngx-charts-bar-vertical>
+          </div>
+        </div>
+      </ng-container>
+    </ng-container>
+  </div>
+
   <ng-template #noBancoTemplate>
     <div class="empty-state">
       Selecione um banco na lista lateral para ver as estatísticas.
