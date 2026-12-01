@@ -20,8 +20,9 @@ export default (app: Router) => {
      *     description: >
      *       Sugere uma categoria em camadas, parando na primeira resposta aceite: o histórico do utilizador autenticado
      *       (transações com a mesma descrição normalizada), o modelo próprio no Hugging Face Space (se configurado e com
-     *       confiança acima do limiar) e, por fim, o LLM. Só são sugeridas categorias ativas que encaixam no tipo, sem as
-     *       excluídas (IA_CATEGORIAS_EXCLUIDAS, por omissão "Outros" e "Sem Categoria") nem as que têm papel. Requer autenticação.
+     *       confiança acima do limiar) e, por fim, o LLM. Só são sugeridas categorias ativas que encaixam no tipo e sem
+     *       papel; as de último recurso (as listadas em IA_CATEGORIAS_ULTIMO_RECURSO) só são sugeridas quando nenhuma
+     *       camada tem outra resposta. Requer autenticação.
      *     security:
      *       - bearerAuth: []
      *     parameters:
