@@ -1,10 +1,10 @@
 import { jest, describe, it, expect, beforeEach } from '@jest/globals';
 import config from '../../../config/index.js';
-import AICategorizationService, { nomeDoMovimento, agregarMetricas, inicioDasMetricas } from '../IACategorizacaoService.js';
+import AICategorizationService, { nomeDoMovimento, agregarMetricas, inicioDasMetricas, interpretarRespostaLlm } from '../IACategorizacaoService.js';
 import type { Result } from '../../../core/logic/Result.js';
 import type { ISugestaoCategoriaDTO } from '../../../dto/ISugestaoCategoriaDTO.js';
-import CategorizadorSpaceClient from '../CategorizadorSpaceClient.js';
-import LlmClient from '../LlmClient.js';
+import type ICategorizadorSpaceClient from '../../../infra/categorizador/ICategorizadorSpaceClient.js';
+import type ILlmClient from '../../../infra/llm/ILlmClient.js';
 import { Categoria } from '../../../domain/Categoria/Entities/Categoria.js';
 import { PapelCategoria } from '../../../domain/Categoria/ValueObjects/PapelCategoria.js';
 import { Nome } from '../../../domain/Shared/ValueObjects/Nome.js';
@@ -60,9 +60,11 @@ function sugestaoDe(result: Result<ISugestaoCategoriaDTO | null>): ISugestaoCate
 class ServicoTeste extends AICategorizationService {
   public llm = jest.fn<(description: string, labels: string[]) => Promise<string | undefined>>();
   public tiposPedidos: Array<'Entrada' | 'Saída' | undefined> = [];
+  public ultimosPedidos: string[][] = [];
 
-  protected override pedirAoLlm(description: string, labels: string[], tipo?: 'Entrada' | 'Saída'): Promise<string | undefined> {
+  protected override pedirAoLlm(description: string, labels: string[], tipo?: 'Entrada' | 'Saída', ultimoRecurso: string[] = []): Promise<string | undefined> {
     this.tiposPedidos.push(tipo);
+    this.ultimosPedidos.push(ultimoRecurso);
     return this.llm(description, labels);
   }
 }
@@ -77,14 +79,11 @@ describe('nomeDoMovimento (prompt do LLM)', () => {
 
 describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
   let historico: IHistoricoDescricao[];
-  let predict: jest.SpiedFunction<CategorizadorSpaceClient['predict']>;
+  let predict: jest.Mock<ICategorizadorSpaceClient['predict']>;
 
   function criarServico(comSpace: boolean, comLlm = true) {
-    config.ai.spaceId = comSpace ? 'teste/categorizador' : undefined;
-    // A fake key: pedirAoLlm is replaced, so it never reaches the network
-    config.ai.llm.apiKey = comLlm ? 'chave-falsa' : undefined;
     config.ai.limiarConfianca = 0.6;
-    config.ai.categoriasExcluidas = ['Outros', 'Sem Categoria'];
+    config.ai.categoriasUltimoRecurso = ['Outros', 'Sem Categoria'];
 
     const categoriaRepo = {
       findAll: jest.fn(async () => [SUPERMERCADO, RESTAURANTES, SALARIO, DIVERSOS, PRESENTES, OUTROS, SEM_CATEGORIA, PAGAMENTO_CARTAO])
@@ -94,19 +93,25 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
       findHistoricoDescricoes: jest.fn<(userDomainId: string) => Promise<IHistoricoDescricao[]>>(async () => historico)
     };
     const logger = { error: jest.fn(), info: jest.fn() };
+    // predict is created in beforeEach, so a test can set its answer before building the service
+    const spaceClient = { disponivel: comSpace, predict };
+    // pedirAoLlm is replaced in ServicoTeste, so completar is only reached by the real service
+    const llmClient = { disponivel: comLlm, completar: jest.fn<ILlmClient['completar']>().mockResolvedValue(null) };
 
     const service = new ServicoTeste(
       categoriaRepo as unknown as ICategoriaRepo,
       grupoCategoriaRepo as unknown as IGrupoCategoriaRepo,
       transacaoRepo as unknown as ITransacaoRepo,
+      llmClient,
+      spaceClient,
       logger
     );
-    return { service, categoriaRepo, grupoCategoriaRepo, transacaoRepo, logger };
+    return { service, categoriaRepo, grupoCategoriaRepo, transacaoRepo, logger, spaceClient, llmClient };
   }
 
   beforeEach(() => {
     historico = [];
-    predict = jest.spyOn(CategorizadorSpaceClient.prototype, 'predict').mockResolvedValue(null);
+    predict = jest.fn<ICategorizadorSpaceClient['predict']>().mockResolvedValue(null);
   });
 
   it('o histórico ganha: mesma descrição normalizada, categoria mais usada', async () => {
@@ -211,51 +216,42 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
 
     await service.suggestCategory('Ordenado', USER, 'Entrada');
 
-    const esperadas = [SALARIO, DIVERSOS, PRESENTES].map(c => c.id.toString());
+    const esperadas = [SALARIO, DIVERSOS, PRESENTES, OUTROS, SEM_CATEGORIA].map(c => c.id.toString());
     expect(predict).toHaveBeenCalledWith('Ordenado', esperadas);
-    expect(service.llm).toHaveBeenCalledWith('Ordenado', ['Salário', 'Diversos', 'Presentes']);
+    expect(service.llm).toHaveBeenCalledWith('Ordenado', ['Salário', 'Diversos', 'Presentes', 'Outros', 'Sem Categoria']);
     expect(service.tiposPedidos).toEqual(['Entrada']);
   });
 
-  it('sem tipo, todas as categorias não excluídas são candidatas', async () => {
+  it('sem tipo, todas as categorias sem papel são candidatas', async () => {
     const { service } = criarServico(false);
     service.llm.mockResolvedValue('Salário');
 
     await service.suggestCategory('Ordenado', USER);
 
-    expect(service.llm).toHaveBeenCalledWith('Ordenado', ['Supermercado', 'Restaurantes', 'Salário', 'Diversos', 'Presentes']);
+    expect(service.llm).toHaveBeenCalledWith('Ordenado', ['Supermercado', 'Restaurantes', 'Salário', 'Diversos', 'Presentes', 'Outros', 'Sem Categoria']);
   });
 
-  it('"Outros", "Sem Categoria" e as categorias com papel nunca são sugeridas', async () => {
-    historico = [
-      linha('Continente', OUTROS, 50),
-      linha('Continente', PAGAMENTO_CARTAO, 20),
-      linha('Continente', SEM_CATEGORIA, 10)
-    ];
+  it('as categorias com papel nunca são candidatas', async () => {
     const { service } = criarServico(true);
-    service.llm.mockResolvedValue('Outros');
+    service.llm.mockResolvedValue(undefined);
 
-    const result = await service.suggestCategory('Continente', USER, 'Saída');
+    await service.suggestCategory('Continente', USER, 'Saída');
 
-    expect(result.isSuccess).toBe(true);
-    expect(result.getValue()).toBeNull();
-    const candidatasDoModelo = predict.mock.calls[0]?.[1];
-    expect(candidatasDoModelo).not.toContain(OUTROS.id.toString());
-    expect(candidatasDoModelo).not.toContain(PAGAMENTO_CARTAO.id.toString());
-    expect(service.llm.mock.calls[0]?.[1]).not.toContain('Outros');
+    expect(predict.mock.calls[0]?.[1]).not.toContain(PAGAMENTO_CARTAO.id.toString());
     expect(service.llm.mock.calls[0]?.[1]).not.toContain('Pagamento de cartão');
   });
 
-  it('a exclusão compara sem maiúsculas nem acentos', async () => {
+  it('o último recurso compara sem maiúsculas, acentos nem pontuação', async () => {
+    historico = [linha('Ordenado', SALARIO, 5)];
     const { service } = criarServico(false);
-    config.ai.categoriasExcluidas = ['SALARIO'];
-    service.llm.mockResolvedValue('Salário');
+    config.ai.categoriasUltimoRecurso = ['SALARIO'];
+    service.llm.mockResolvedValue(undefined);
 
     const result = await service.suggestCategory('Ordenado', USER, 'Entrada');
 
-    expect(result.isSuccess).toBe(true);
-    expect(result.getValue()).toBeNull();
-    expect(service.llm).toHaveBeenCalledWith('Ordenado', ['Diversos', 'Presentes', 'Outros', 'Sem Categoria']);
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'historico', confianca: null }));
+    expect(sugestaoDe(result).categoria.id).toBe(SALARIO.id.toString());
+    expect(service.ultimosPedidos[0]).toEqual(['Salário']);
   });
 
   it('uma resposta do LLM fora das candidatas é rejeitada', async () => {
@@ -280,18 +276,128 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
     expect(predict).not.toHaveBeenCalled();
   });
 
+  it('o histórico prefere a categoria normal mesmo com menos registos', async () => {
+    historico = [linha('Continente', OUTROS, 50), linha('Continente', SUPERMERCADO, 3)];
+    const { service } = criarServico(false);
+
+    const result = await service.suggestCategory('Continente', USER, 'Saída');
+
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'historico' }));
+    expect(sugestaoDe(result).categoria.id).toBe(SUPERMERCADO.id.toString());
+    expect(service.llm).not.toHaveBeenCalled();
+  });
+
+  it('histórico só de último recurso não responde logo: o LLM com outra categoria ganha', async () => {
+    historico = [linha('Continente', OUTROS, 50)];
+    const { service } = criarServico(false);
+    service.llm.mockResolvedValue('Supermercado');
+
+    const result = await service.suggestCategory('Continente', USER, 'Saída');
+
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'llm' }));
+    expect(sugestaoDe(result).categoria.id).toBe(SUPERMERCADO.id.toString());
+  });
+
+  it('sem outra resposta, devolve a de último recurso do histórico', async () => {
+    historico = [linha('Continente', OUTROS, 5)];
+    const { service } = criarServico(false);
+    service.llm.mockResolvedValue(undefined);
+
+    const result = await service.suggestCategory('Continente', USER, 'Saída');
+
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'historico' }));
+    expect(sugestaoDe(result).categoria.id).toBe(OUTROS.id.toString());
+  });
+
+  it('a resposta de último recurso do LLM ganha à do histórico', async () => {
+    historico = [linha('Continente', SEM_CATEGORIA, 5)];
+    const { service } = criarServico(false);
+    service.llm.mockResolvedValue('Outros');
+
+    const result = await service.suggestCategory('Continente', USER, 'Saída');
+
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'llm' }));
+    expect(sugestaoDe(result).categoria.id).toBe(OUTROS.id.toString());
+  });
+
+  it('o modelo abaixo do limiar ganha a uma resposta de último recurso do LLM', async () => {
+    predict.mockResolvedValue({ categoriaId: SUPERMERCADO.id.toString(), confianca: 0.4 });
+    const { service } = criarServico(true);
+    service.llm.mockResolvedValue('Outros');
+
+    const result = await service.suggestCategory('Continente', USER, 'Saída');
+
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'modelo', confianca: 0.4 }));
+    expect(sugestaoDe(result).categoria.id).toBe(SUPERMERCADO.id.toString());
+  });
+
+  it('uma previsão de último recurso do modelo fica para o fim', async () => {
+    predict.mockResolvedValue({ categoriaId: OUTROS.id.toString(), confianca: 0.9 });
+    const { service } = criarServico(true);
+    service.llm.mockResolvedValue('Supermercado');
+
+    const result = await service.suggestCategory('Continente', USER, 'Saída');
+
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'llm' }));
+    expect(sugestaoDe(result).categoria.id).toBe(SUPERMERCADO.id.toString());
+  });
+
+  it('o LLM recebe as categorias de último recurso', async () => {
+    const { service } = criarServico(false);
+    service.llm.mockResolvedValue('Supermercado');
+
+    await service.suggestCategory('Continente', USER, 'Saída');
+
+    expect(service.ultimosPedidos[0]).toEqual(['Outros', 'Sem Categoria']);
+  });
+
+  it('o LLM pode responder com o número', async () => {
+    const { service } = criarServico(false);
+    service.llm.mockResolvedValue('2');
+
+    const result = await service.suggestCategory('Continente', USER, 'Saída');
+
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'llm' }));
+    expect(sugestaoDe(result).categoria.id).toBe(RESTAURANTES.id.toString());
+  });
+
+  it('o prompt numera as categorias e pede o número', async () => {
+    const { categoriaRepo, grupoCategoriaRepo, transacaoRepo, logger, spaceClient, llmClient } = criarServico(false);
+    llmClient.completar.mockResolvedValue('1');
+    const service = new AICategorizationService(
+      categoriaRepo as unknown as ICategoriaRepo,
+      grupoCategoriaRepo as unknown as IGrupoCategoriaRepo,
+      transacaoRepo as unknown as ITransacaoRepo,
+      llmClient,
+      spaceClient,
+      logger
+    );
+
+    const result = await service.suggestCategory('Continente', USER, 'Saída');
+
+    const sistema = llmClient.completar.mock.calls[0]?.[0][0]?.content ?? '';
+    expect(sistema).toContain('1. Supermercado');
+    expect(sistema).toContain('2. Restaurantes');
+    expect(sistema).toContain('Usa "Outros", "Sem Categoria" apenas em último caso');
+    expect(sistema).toContain('Responde APENAS com o número');
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'llm' }));
+    expect(sugestaoDe(result).categoria.id).toBe(SUPERMERCADO.id.toString());
+  });
+
   it('pede ao LLM o modelo e os parâmetros da categorização (F0012)', async () => {
     const categorizacaoOriginal = config.ai.llm.categorizacao;
-    // Sets the fake key and the repos; the real service is built below, with the real pedirAoLlm
-    const { categoriaRepo, grupoCategoriaRepo, transacaoRepo, logger } = criarServico(false);
+    // Builds the repos and the fake clients; the real service is built below, with the real pedirAoLlm
+    const { categoriaRepo, grupoCategoriaRepo, transacaoRepo, logger, spaceClient, llmClient } = criarServico(false);
     config.ai.llm.categorizacao = { model: 'modelo-de-teste', maxTokens: 321, reasoningEffort: 'low', includeReasoning: false };
-    const completar = jest.spyOn(LlmClient.prototype, 'completar').mockResolvedValue('Supermercado');
+    const completar = llmClient.completar.mockResolvedValue('Supermercado');
 
     try {
       const service = new AICategorizationService(
         categoriaRepo as unknown as ICategoriaRepo,
         grupoCategoriaRepo as unknown as IGrupoCategoriaRepo,
         transacaoRepo as unknown as ITransacaoRepo,
+        llmClient,
+        spaceClient,
         logger
       );
 
@@ -304,43 +410,29 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
         { model: 'modelo-de-teste', maxTokens: 321, reasoningEffort: 'low', includeReasoning: false }
       );
     } finally {
-      completar.mockRestore();
       config.ai.llm.categorizacao = categorizacaoOriginal;
     }
   });
 });
 
-describe('CategorizadorSpaceClient.validar — contrato do Space', () => {
-  const candidatas = ['CAT00000000001', 'CAT00000000002'];
-
-  it('aceita a saída do Gradio como string JSON dentro de um array', () => {
-    const resposta = [JSON.stringify({ categoriaId: 'CAT00000000002', confianca: 0.75, versaoModelo: 'v1' })];
-
-    expect(CategorizadorSpaceClient.validar(resposta, candidatas))
-      .toEqual({ valida: true, previsao: { categoriaId: 'CAT00000000002', confianca: 0.75 } });
-  });
-
-  it('aceita a saída já decodificada', () => {
-    const resposta = [{ categoriaId: 'CAT00000000001', confianca: 1, versaoModelo: null }];
-
-    expect(CategorizadorSpaceClient.validar(resposta, candidatas).previsao)
-      .toEqual({ categoriaId: 'CAT00000000001', confianca: 1 });
-  });
-
-  it('categoriaId null é uma resposta válida sem previsão', () => {
-    const resposta = [JSON.stringify({ categoriaId: null, confianca: null, versaoModelo: null })];
-
-    expect(CategorizadorSpaceClient.validar(resposta, candidatas)).toEqual({ valida: true, previsao: null });
-  });
+describe('interpretarRespostaLlm', () => {
+  const OUTRAS_DESPESAS = categoria('CAT00000000009', 'Outras Despesas (Outros)');
+  const candidatas = [SUPERMERCADO, RESTAURANTES, OUTRAS_DESPESAS];
 
   it.each([
-    ['uma categoria fora das candidatas', [JSON.stringify({ categoriaId: 'CAT00000000009', confianca: 0.9 })]],
-    ['uma confiança fora de [0, 1]', [JSON.stringify({ categoriaId: 'CAT00000000001', confianca: 1.5 })]],
-    ['sem confiança', [JSON.stringify({ categoriaId: 'CAT00000000001' })]],
-    ['JSON inválido', ['{ não é json']],
-    ['vazia', []]
-  ])('rejeita %s', (_caso, resposta) => {
-    expect(CategorizadorSpaceClient.validar(resposta, candidatas)).toEqual({ valida: false, previsao: null });
+    ['2', RESTAURANTES],
+    [' 2. ', RESTAURANTES],
+    ['2)', RESTAURANTES],
+    ['2. Supermercado', RESTAURANTES],
+    ['Outras Despesas Outros', OUTRAS_DESPESAS],
+    ['outras despesas (OUTROS)', OUTRAS_DESPESAS],
+    ['supermercado', SUPERMERCADO]
+  ])('"%s" corresponde a uma candidata', (resposta, esperada) => {
+    expect(interpretarRespostaLlm(resposta, candidatas)?.id.toString()).toBe(esperada.id.toString());
+  });
+
+  it.each(['0', '99', 'Inexistente', ''])('"%s" não corresponde a nenhuma', (resposta) => {
+    expect(interpretarRespostaLlm(resposta, candidatas)).toBeNull();
   });
 });
 
@@ -409,13 +501,13 @@ describe('agregarMetricas — métricas da sugestão (F0011)', () => {
 
 describe('AICategorizationService.obterMetricas (F0011)', () => {
   function criar(findMetricasSugestao: jest.Mock<(userDomainId: string | undefined, desde: Date) => Promise<IMetricaSugestaoLinha[]>>) {
-    config.ai.llm.apiKey = undefined;
-    config.ai.spaceId = undefined;
     const logger = { error: jest.fn(), info: jest.fn() };
     const service = new AICategorizationService(
       {} as unknown as ICategoriaRepo,
       {} as unknown as IGrupoCategoriaRepo,
       { findMetricasSugestao } as unknown as ITransacaoRepo,
+      { disponivel: false, completar: jest.fn<ILlmClient['completar']>() },
+      { disponivel: false, predict: jest.fn<ICategorizadorSpaceClient['predict']>() },
       logger
     );
     return { service, logger };

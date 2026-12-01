@@ -107,6 +107,11 @@ export default {
         }
     },
 
+    infra: {
+        llmClient: { name: 'LlmClient', path: '../infra/llm/LlmClient.js' },
+        categorizadorSpaceClient: { name: 'CategorizadorSpaceClient', path: '../infra/categorizador/CategorizadorSpaceClient.js' }
+    },
+
     ai: {
         // Token Hugging Face, só para o Space (camada 2).
         hfToken: process.env.HF_TOKEN,
@@ -126,8 +131,9 @@ export default {
         spaceId: process.env.HF_SPACE_ID,
         spaceTimeoutMs: Number(process.env.IA_SPACE_TIMEOUT_MS ?? 8000),
         limiarConfianca: Number(process.env.IA_LIMIAR_CONFIANCA ?? 0.6),
-        // Nomes de categorias que a sugestão nunca propõe (comparação sem maiúsculas nem acentos).
-        categoriasExcluidas: (process.env.IA_CATEGORIAS_EXCLUIDAS ?? 'Outros,Sem Categoria')
+        // Categorias de último recurso: só sugeridas quando nenhuma camada tem outra resposta, e o LLM é instruído a usá-las
+        // só em último caso (comparação sem maiúsculas, acentos nem pontuação). Só vêm do ambiente: sem a variável, nenhuma.
+        categoriasUltimoRecurso: (process.env.IA_CATEGORIAS_ULTIMO_RECURSO ?? '')
             .split(',')
             .map(nome => nome.trim())
             .filter(nome => nome.length > 0),

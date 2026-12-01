@@ -1,8 +1,9 @@
 import { jest, describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import LlmClient, { type ILlmMensagem, type ILlmPedidoOpcoes } from '../LlmClient.js';
+import config from '../../../config/index.js';
+import LlmClient from '../LlmClient.js';
+import type { ILlmMensagem, ILlmPedidoOpcoes } from '../ILlmClient.js';
 
 const CHAVE = 'gsk_chave_secreta_de_teste';
-const OPCOES = { baseUrl: 'https://api.groq.com/openai/v1', apiKey: CHAVE, timeoutMs: 50 };
 const PEDIDO: ILlmPedidoOpcoes = { model: 'openai/gpt-oss-20b', maxTokens: 15 };
 const MENSAGENS: ILlmMensagem[] = [
   { role: 'system', content: 'Escolhe uma categoria.' },
@@ -20,16 +21,22 @@ describe('LlmClient.completar — API compatível com a da OpenAI (F0011)', () =
   let fetchMock: FetchMock;
   let logger: { error: jest.Mock };
   let cliente: LlmClient;
+  let llmOriginal: typeof config.ai.llm;
 
   beforeEach(() => {
     fetchMock = jest.fn<(url: string, init?: RequestInit) => Promise<Response>>();
     global.fetch = fetchMock as unknown as typeof fetch;
     logger = { error: jest.fn() };
-    cliente = new LlmClient(OPCOES, logger);
+    llmOriginal = { ...config.ai.llm };
+    config.ai.llm.baseUrl = 'https://api.groq.com/openai/v1';
+    config.ai.llm.apiKey = CHAVE;
+    config.ai.llm.timeoutMs = 50;
+    cliente = new LlmClient(logger);
   });
 
   afterEach(() => {
     global.fetch = fetchOriginal;
+    config.ai.llm = llmOriginal;
   });
 
   /** The key must never reach the logs, in any argument. */
@@ -162,5 +169,15 @@ describe('LlmClient.completar — API compatível com a da OpenAI (F0011)', () =
     expect(await cliente.completar(MENSAGENS, PEDIDO)).toBeNull();
     expect(logger.error).toHaveBeenCalledWith(expect.any(String), 'fetch failed');
     esperarChaveForaDosLogs();
+  });
+
+  it('sem chave, não está disponível e não chama o fetch', async () => {
+    config.ai.llm.apiKey = undefined;
+    const semChave = new LlmClient(logger);
+
+    expect(semChave.disponivel).toBe(false);
+    expect(await semChave.completar(MENSAGENS, PEDIDO)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
   });
 });

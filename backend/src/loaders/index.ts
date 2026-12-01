@@ -235,6 +235,16 @@ export default async ({expressApp}: { expressApp: Application }) => {
         path: config.services.estatisticas.path
     }
 
+    const llmClient = {
+        name: config.infra.llmClient.name,
+        path: config.infra.llmClient.path
+    };
+
+    const categorizadorSpaceClient = {
+        name: config.infra.categorizadorSpaceClient.name,
+        path: config.infra.categorizadorSpaceClient.path
+    };
+
     await dependencyInjectorLoader({
         dataSource: dataSource as any,
         schemas: [],
@@ -269,6 +279,7 @@ export default async ({expressApp}: { expressApp: Application }) => {
             despesaRecorrenteQueryRepo,
             unidadeDeTrabalho
         ],
+        infra: [llmClient, categorizadorSpaceClient],
         services: [
             authService,
             categoriaService,

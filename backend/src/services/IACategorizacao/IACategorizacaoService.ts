@@ -13,19 +13,31 @@ import { ORIGENS_SUGESTAO } from '../../domain/Transacao/ValueObjects/OrigemSuge
 import type { Categoria } from '../../domain/Categoria/Entities/Categoria.js';
 import { CategoriaMap } from '../../mappers/CategoriaMap.js';
 import { normalizarDescricao } from '../../utils/normalizarDescricao.js';
-import CategorizadorSpaceClient from './CategorizadorSpaceClient.js';
-import LlmClient from './LlmClient.js';
-
-/** Case- and accent-insensitive form of a categoria nome, to compare with IA_CATEGORIAS_EXCLUIDAS. */
-function normalizarNome(nome: string): string {
-    return nome.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
-}
+import type ILlmClient from '../../infra/llm/ILlmClient.js';
+import type ICategorizadorSpaceClient from '../../infra/categorizador/ICategorizadorSpaceClient.js';
 
 /** How the LLM prompt names the movimento, so that an Entrada form is not described as a despesa. */
 export function nomeDoMovimento(tipo?: 'Entrada' | 'Saída'): string {
     if (tipo === 'Entrada') return 'receita';
     if (tipo === 'Saída') return 'despesa';
     return 'transação';
+}
+
+/**
+ * Maps the LLM answer to a candidata: the first integer in the answer, when it is between 1 and the number of
+ * candidatas, is the position in the numbered list; otherwise the answer is compared by nome, both sides with
+ * normalizarDescricao. Anything else is null, so the suggestion is always an existing candidata or none.
+ */
+export function interpretarRespostaLlm(resposta: string, candidatas: Categoria[]): Categoria | null {
+    const numero = resposta.match(/\d+/);
+    if (numero) {
+        const n = Number(numero[0]);
+        if (n >= 1 && n <= candidatas.length) return candidatas[n - 1] ?? null;
+    }
+
+    const normalizada = normalizarDescricao(resposta);
+    if (!normalizada) return null;
+    return candidatas.find(c => normalizarDescricao(c.nome.value) === normalizada) ?? null;
 }
 
 /** First instant counted by the suggestion metrics: day 1, 00:00 (server time), of the month 11 months before `agora`. */
@@ -80,31 +92,20 @@ export function agregarMetricas(linhas: IMetricaSugestaoLinha[], agora: Date): I
  * 1. the user's own history (same normalized descricao);
  * 2. the categorizador Space, when configured and confident enough;
  * 3. the LLM, through an OpenAI-compatible API (Groq by default, F0011).
- * Every layer only chooses among the same candidatas: active categorias that fit the tipo, without the excluded
- * names (IA_CATEGORIAS_EXCLUIDAS) and without the categorias with a papel, which only the system assigns.
+ * Every layer only chooses among the same candidatas: active categorias that fit the tipo, without the categorias with
+ * a papel, which only the system assigns. The categorias named in IA_CATEGORIAS_ULTIMO_RECURSO are candidatas too, but
+ * an answer in one of them is only returned when no layer has another answer.
  */
 @Service()
 export default class AICategorizationService implements IIACategorizacaoService {
-    private llmClient: LlmClient | null;
-    private spaceClient: CategorizadorSpaceClient | null;
-
     constructor(
         @Inject('CategoriaRepo') private categoriaRepo: ICategoriaRepo,
         @Inject('GrupoCategoriaRepo') private grupoCategoriaRepo: IGrupoCategoriaRepo,
         @Inject('TransacaoRepo') private transacaoRepo: ITransacaoRepo,
+        @Inject('LlmClient') private llmClient: ILlmClient,
+        @Inject('CategorizadorSpaceClient') private spaceClient: ICategorizadorSpaceClient,
         @Inject('logger') private logger: { error: (...args: unknown[]) => void, info: (...args: unknown[]) => void }
-    ) {
-        // Without LLM_API_KEY the LLM layer is skipped
-        const { apiKey, baseUrl, timeoutMs } = config.ai.llm;
-        this.llmClient = apiKey ? new LlmClient({ baseUrl, apiKey, timeoutMs }, logger) : null;
-        // Without HF_SPACE_ID the model layer is skipped
-        this.spaceClient = config.ai.spaceId
-            ? new CategorizadorSpaceClient(
-                { spaceId: config.ai.spaceId, hfToken: config.ai.hfToken, timeoutMs: config.ai.spaceTimeoutMs },
-                logger
-            )
-            : null;
-    }
+    ) {}
 
     /**
      * Suggests a categoria for a given transaction description. When no layer has a suggestion the result is ok with
@@ -127,35 +128,57 @@ export default class AICategorizationService implements IIACategorizacaoService 
             // Layers 1 and 2 work on the normalized descricao; when nothing is left of it, only the LLM is asked
             const normalizada = normalizarDescricao(description);
 
+            // Answers in a categoria de último recurso, kept until no layer has another answer
+            let historicoUltimo: Categoria | null = null;
+            let modeloAbaixo: { categoria: Categoria; confianca: number } | null = null;
+            let modeloUltimo: { categoria: Categoria; confianca: number } | null = null;
+            let llmUltimo: Categoria | null = null;
+
             // 3. Layer 1: the user's own history
             if (normalizada) {
-                const doHistorico = await this.sugerirPeloHistorico(normalizada, userId, candidatas);
-                if (doHistorico) {
-                    return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(doHistorico), origem: 'historico', confianca: null });
+                const { preferida, ultimoRecurso } = await this.sugerirPeloHistorico(normalizada, userId, candidatas);
+                if (preferida) {
+                    return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(preferida), origem: 'historico', confianca: null });
                 }
+                historicoUltimo = ultimoRecurso;
             }
 
             // 4. Layer 2: the categorizador Space; below the threshold it is kept as a fallback for the LLM
-            let doModelo: { categoria: Categoria; confianca: number } | null = null;
-            if (normalizada && this.spaceClient) {
+            if (normalizada && this.spaceClient.disponivel) {
                 const previsao = await this.spaceClient.predict(description, candidatas.map(c => c.id.toString()));
                 const categoria = previsao ? candidatas.find(c => c.id.toString() === previsao.categoriaId) : undefined;
                 if (previsao && categoria) {
-                    doModelo = { categoria, confianca: previsao.confianca };
-                    if (previsao.confianca >= config.ai.limiarConfianca) {
+                    if (this.ehUltimoRecurso(categoria)) {
+                        modeloUltimo = { categoria, confianca: previsao.confianca };
+                    } else if (previsao.confianca >= config.ai.limiarConfianca) {
                         return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(categoria), origem: 'modelo', confianca: previsao.confianca });
+                    } else {
+                        modeloAbaixo = { categoria, confianca: previsao.confianca };
                     }
                 }
             }
 
             // 5. Layer 3: the LLM
             const doLlm = await this.sugerirPeloLlm(description, candidatas, tipo);
-            if (doLlm) {
+            if (doLlm && !this.ehUltimoRecurso(doLlm)) {
                 return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(doLlm), origem: 'llm', confianca: null });
             }
+            if (doLlm) {
+                llmUltimo = doLlm;
+            }
 
-            if (doModelo) {
-                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(doModelo.categoria), origem: 'modelo', confianca: doModelo.confianca });
+            // 6. Fallbacks: a normal answer below the threshold, then the último recurso answers (LLM, model, history)
+            if (modeloAbaixo) {
+                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(modeloAbaixo.categoria), origem: 'modelo', confianca: modeloAbaixo.confianca });
+            }
+            if (llmUltimo) {
+                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(llmUltimo), origem: 'llm', confianca: null });
+            }
+            if (modeloUltimo) {
+                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(modeloUltimo.categoria), origem: 'modelo', confianca: modeloUltimo.confianca });
+            }
+            if (historicoUltimo) {
+                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(historicoUltimo), origem: 'historico', confianca: null });
             }
 
             // No layer had a suggestion: the form simply stays without one
@@ -185,7 +208,7 @@ export default class AICategorizationService implements IIACategorizacaoService 
     /**
      * Active categorias the suggestion may return for the tipo. A categoria fits the tipo when it has no group or its
      * group's tipo is that tipo or "Ambos" (same rule as the frontend selects, F0008); one whose group is not active is
-     * treated as without group, as GET /categoria does. Without tipo every non-excluded categoria is a candidata.
+     * treated as without group, as GET /categoria does. Without tipo every categoria without a papel is a candidata.
      */
     private async calcularCandidatas(tipo?: 'Entrada' | 'Saída'): Promise<Categoria[]> {
         const [categorias, grupos] = await Promise.all([
@@ -193,11 +216,9 @@ export default class AICategorizationService implements IIACategorizacaoService 
             this.grupoCategoriaRepo.findAll()
         ]);
         const tipoPorGrupo = new Map(grupos.map(g => [g.id.toString(), g.tipo.value]));
-        const excluidas = new Set(config.ai.categoriasExcluidas.map(normalizarNome));
 
         return categorias.filter(c => {
             if (c.papel) return false;
-            if (excluidas.has(normalizarNome(c.nome.value))) return false;
             if (!tipo) return true;
             const tipoGrupo = c.grupoId ? tipoPorGrupo.get(c.grupoId.toString()) : undefined;
             return !tipoGrupo || tipoGrupo === tipo || tipoGrupo === 'Ambos';
@@ -205,10 +226,20 @@ export default class AICategorizationService implements IIACategorizacaoService 
     }
 
     /**
-     * Layer 1: among the user's past transações with the same normalized descricao in a candidata, the categoria used
-     * most often; ties go to the most recently used one. Errors move on to the next layer.
+     * Whether the categoria is named in IA_CATEGORIAS_ULTIMO_RECURSO, compared with normalizarDescricao. Read from the
+     * config on every call, so that tests can change it.
      */
-    private async sugerirPeloHistorico(normalizada: string, userId: string, candidatas: Categoria[]): Promise<Categoria | null> {
+    private ehUltimoRecurso(categoria: Categoria): boolean {
+        const ultimoRecurso = new Set(config.ai.categoriasUltimoRecurso.map(normalizarDescricao));
+        return ultimoRecurso.has(normalizarDescricao(categoria.nome.value));
+    }
+
+    /**
+     * Layer 1: among the user's past transações with the same normalized descricao in a candidata, the categoria used
+     * most often; ties go to the most recently used one. The winner is computed separately among the normal categorias
+     * (preferida) and among the categorias de último recurso (ultimoRecurso). Errors move on to the next layer.
+     */
+    private async sugerirPeloHistorico(normalizada: string, userId: string, candidatas: Categoria[]): Promise<{ preferida: Categoria | null; ultimoRecurso: Categoria | null }> {
         try {
             const candidataPorId = new Map(candidatas.map(c => [c.id.toString(), c]));
             const porCategoria = new Map<string, { total: number; ultima: number }>();
@@ -223,38 +254,48 @@ export default class AICategorizationService implements IIACategorizacaoService 
                 porCategoria.set(linha.categoriaDomainId, acumulado);
             }
 
-            let melhor: { id: string; total: number; ultima: number } | null = null;
+            const vencedoras: Record<'preferida' | 'ultimoRecurso', { categoria: Categoria; total: number; ultima: number } | null> = {
+                preferida: null,
+                ultimoRecurso: null
+            };
             for (const [id, { total, ultima }] of porCategoria) {
+                const categoria = candidataPorId.get(id);
+                if (!categoria) continue;
+                const grupo = this.ehUltimoRecurso(categoria) ? 'ultimoRecurso' : 'preferida';
+                const melhor = vencedoras[grupo];
                 if (!melhor || total > melhor.total || (total === melhor.total && ultima > melhor.ultima)) {
-                    melhor = { id, total, ultima };
+                    vencedoras[grupo] = { categoria, total, ultima };
                 }
             }
 
-            return melhor ? (candidataPorId.get(melhor.id) ?? null) : null;
+            return { preferida: vencedoras.preferida?.categoria ?? null, ultimoRecurso: vencedoras.ultimoRecurso?.categoria ?? null };
         } catch (e) {
             this.logger.error('AICategorizationService: histórico indisponível: %o', e);
-            return null;
+            return { preferida: null, ultimoRecurso: null };
         }
     }
 
     /**
-     * Layer 3: asks the LLM to pick one of the candidatas by nome. An answer that is not a candidata is rejected.
-     * Errors move on (the caller may still fall back to a low-confidence model answer).
+     * Layer 3: asks the LLM to pick one of the candidatas by its number in the list (a nome is accepted as a fallback,
+     * interpretarRespostaLlm). An answer that is not a candidata is rejected. Errors move on (the caller may still fall
+     * back to a low-confidence model answer).
      */
     private async sugerirPeloLlm(description: string, candidatas: Categoria[], tipo?: 'Entrada' | 'Saída'): Promise<Categoria | null> {
-        if (!this.llmClient) return null;
+        if (!this.llmClient.disponivel) return null;
         try {
-            const suggestion = await this.pedirAoLlm(description, candidatas.map(c => c.nome.value), tipo);
+            const suggestion = await this.pedirAoLlm(
+                description,
+                candidatas.map(c => c.nome.value),
+                tipo,
+                candidatas.filter(c => this.ehUltimoRecurso(c)).map(c => c.nome.value)
+            );
             if (!suggestion) return null;
 
-            // Clean up potentially trailing punctuation like dots
-            const cleanSuggestion = suggestion.trim().replace(/[^\w\sÀ-ú]/gi, '').trim();
+            this.logger.info(`Sugestão da IA para "${description}": ${suggestion.trim()}`);
 
-            this.logger.info(`Sugestão da IA para "${description}": ${cleanSuggestion}`);
-
-            const suggestedCategory = candidatas.find(c => c.nome.value.toLowerCase() === cleanSuggestion.toLowerCase());
+            const suggestedCategory = interpretarRespostaLlm(suggestion, candidatas);
             if (!suggestedCategory) {
-                this.logger.info(`Sugestão da IA rejeitada (não é uma categoria candidata): ${cleanSuggestion}`);
+                this.logger.info(`Sugestão da IA rejeitada (não corresponde a nenhuma categoria candidata): ${suggestion.trim()}`);
                 return null;
             }
             return suggestedCategory;
@@ -268,16 +309,23 @@ export default class AICategorizationService implements IIACategorizacaoService 
      * The LLM call. Protected so that tests can replace it without reaching the network.
      * @returns The raw answer of the model, or undefined when it answered nothing or the call failed.
      */
-    protected async pedirAoLlm(description: string, labels: string[], tipo?: 'Entrada' | 'Saída'): Promise<string | undefined> {
-        if (!this.llmClient) return undefined;
+    protected async pedirAoLlm(description: string, labels: string[], tipo?: 'Entrada' | 'Saída', ultimoRecurso: string[] = []): Promise<string | undefined> {
+        if (!this.llmClient.disponivel) return undefined;
         const movimento = nomeDoMovimento(tipo);
+        const linhasSistema = [
+            'Tu és o motor de IA da app "Poupa-me".',
+            `O teu objetivo é ler a descrição de uma ${movimento} e escolher a melhor categoria da lista.`,
+            'Categorias disponíveis:',
+            ...labels.map((label, i) => `${i + 1}. ${label}`),
+            ...(ultimoRecurso.length > 0
+                ? [`Usa ${ultimoRecurso.map(nome => `"${nome}"`).join(', ')} apenas em último caso, se nenhuma das outras categorias for adequada.`]
+                : []),
+            'Responde APENAS com o número da categoria escolhida, sem mais texto.'
+        ];
         const resposta = await this.llmClient.completar([
             {
                 role: "system",
-                content: `Tu és o motor de IA da app "Poupa-me".
-                    O teu objetivo é ler a descrição de uma ${movimento} e escolher a melhor categoria.
-                    Categorias disponíveis: [${labels.join(', ')}].
-                    Responde APENAS com o nome da categoria exato. Não uses pontuação.`
+                content: linhasSistema.join('\n')
             },
             {
                 role: "user",

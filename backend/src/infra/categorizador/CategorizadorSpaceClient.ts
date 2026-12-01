@@ -1,16 +1,12 @@
 import type { Client } from '@gradio/client';
-
-/**
- * A prediction of the categorizador Space, already validated against the candidate categorias.
- */
-export interface IPrevisaoCategorizador {
-    categoriaId: string;
-    confianca: number;
-}
+import { Service, Inject } from 'typedi';
+import config from '../../config/index.js';
+import type ICategorizadorSpaceClient from './ICategorizadorSpaceClient.js';
+import type { IPrevisaoCategorizador } from './ICategorizadorSpaceClient.js';
 
 export interface ICategorizadorSpaceOpcoes {
     /** Space id ("owner/nome") or URL (e.g. http://localhost:7860 for local development). */
-    spaceId: string;
+    spaceId: string | undefined;
     hfToken?: string;
     timeoutMs: number;
 }
@@ -23,19 +19,28 @@ export interface ICategorizadorSpaceOpcoes {
  * The connection is created once and reused; when a call fails or times out it is dropped and recreated on the next
  * request. Every failure resolves to null, so the caller just moves on to the next layer.
  */
-export default class CategorizadorSpaceClient {
+@Service()
+export default class CategorizadorSpaceClient implements ICategorizadorSpaceClient {
     private ligacao: Promise<Client> | null = null;
+    private opcoes: ICategorizadorSpaceOpcoes;
 
     constructor(
-        private opcoes: ICategorizadorSpaceOpcoes,
-        private logger: { error: (...args: unknown[]) => void }
-    ) {}
+        @Inject('logger') private logger: { error: (...args: unknown[]) => void }
+    ) {
+        this.opcoes = { spaceId: config.ai.spaceId, hfToken: config.ai.hfToken, timeoutMs: config.ai.spaceTimeoutMs };
+    }
+
+    /** False when there is no HF_SPACE_ID: the caller skips the model layer. */
+    get disponivel(): boolean {
+        return !!this.opcoes.spaceId;
+    }
 
     /**
      * Asks the Space for the categoria of a descricao, restricted to the candidate domain ids.
      * @returns The prediction, or null when the Space fails, times out, has no answer or answers something invalid.
      */
     public async predict(descricao: string, candidatas: string[]): Promise<IPrevisaoCategorizador | null> {
+        if (!this.disponivel) return null;
         let resposta: unknown;
         try {
             resposta = await this.comTimeout(this.chamar(descricao, candidatas));
@@ -57,7 +62,7 @@ export default class CategorizadorSpaceClient {
             const token = this.opcoes.hfToken as `hf_${string}` | undefined;
             // Loaded on demand: the package is only needed when a Space is configured
             this.ligacao = import('@gradio/client')
-                .then(({ Client }) => Client.connect(this.opcoes.spaceId, token ? { token } : {}));
+                .then(({ Client }) => Client.connect(this.opcoes.spaceId as string, token ? { token } : {}));
         }
         const cliente = await this.ligacao;
         const resultado = await cliente.predict('/predict', {

@@ -1,20 +1,13 @@
-export interface ILlmMensagem {
-    role: 'system' | 'user';
-    content: string;
-}
+import { Service, Inject } from 'typedi';
+import config from '../../config/index.js';
+import type ILlmClient from './ILlmClient.js';
+import type { ILlmMensagem, ILlmPedidoOpcoes } from './ILlmClient.js';
 
 export interface ILlmClientOpcoes {
     /** Base URL of an OpenAI-compatible API, without the trailing /chat/completions (Groq by default). */
     baseUrl: string;
-    apiKey: string;
+    apiKey: string | undefined;
     timeoutMs: number;
-}
-
-export interface ILlmPedidoOpcoes {
-    model: string;
-    maxTokens: number;
-    reasoningEffort?: string;
-    includeReasoning?: boolean;
 }
 
 /** Most characters of an error response body that are logged. */
@@ -25,17 +18,27 @@ const MAX_CORPO_ERRO = 300;
  * Every failure (HTTP error, timeout, network error, malformed or empty answer) resolves to null, so the caller just
  * moves on. The API key and the headers are never logged.
  */
-export default class LlmClient {
+@Service()
+export default class LlmClient implements ILlmClient {
+    private opcoes: ILlmClientOpcoes;
+
     constructor(
-        private opcoes: ILlmClientOpcoes,
-        private logger: { error: (...args: unknown[]) => void }
-    ) {}
+        @Inject('logger') private logger: { error: (...args: unknown[]) => void }
+    ) {
+        this.opcoes = { baseUrl: config.ai.llm.baseUrl, apiKey: config.ai.llm.apiKey, timeoutMs: config.ai.llm.timeoutMs };
+    }
+
+    /** False when there is no LLM_API_KEY: the caller skips the LLM. */
+    get disponivel(): boolean {
+        return !!this.opcoes.apiKey;
+    }
 
     /**
      * Asks the model in pedido to complete the conversation, with pedido.maxTokens as max_completion_tokens and the reasoning parameters only when set.
      * @returns The content of the first choice, or null when the call fails or the answer is empty.
      */
     public async completar(messages: ILlmMensagem[], pedido: ILlmPedidoOpcoes): Promise<string | null> {
+        if (!this.disponivel) return null;
         const controlador = new AbortController();
         const temporizador = setTimeout(() => controlador.abort(), this.opcoes.timeoutMs);
         try {
