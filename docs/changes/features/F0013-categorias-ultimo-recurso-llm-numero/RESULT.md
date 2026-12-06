@@ -36,6 +36,10 @@
 - **`sugerirPeloHistorico` guarda as duas vencedoras num `Record<'preferida' | 'ultimoRecurso', ...>`** em vez de duas variáveis `let`: com duas variáveis, o TypeScript estreitava-as para `never` dentro do ciclo e o build falhava. O comportamento é o do README.
 - **Os 3 ficheiros movidos ficaram em stage com o conteúdo editado**, não só com o movimento: um `git stash`/`stash pop` usado para comparar o lint com o baseline voltou a pôr em stage o conteúdo do working tree desses três ficheiros. O resto das alterações não está em stage.
 
+- **Comparação de nomes com dígitos (2026-12-06, review do PR #110):** o README manda comparar os nomes com `normalizarDescricao`, que tira os dígitos, por isso "Nível 1" no último recurso também apanhava "Nível 2". O último recurso e a resposta do LLM passam a comparar com `normalizarNomeCategoria` (`utils/normalizarDescricao.ts`: as mesmas regras, mas mantém os dígitos); o histórico continua com `normalizarDescricao`.
+- **Ordem em `interpretarRespostaLlm` (2026-12-06, review do PR #110):** o README põe o número antes do nome, por isso a resposta "Renda 2" dava a 2.ª candidata. Uma resposta que é o nome inteiro de uma candidata passa a ganhar ao número; "2. Supermercado" continua a dar a 2.ª. Testes novos para "Renda 2" e para o último recurso com dígitos.
+- **Log da sugestão do LLM (2026-12-06):** o README manda registar `Sugestão da IA para "<descrição>": <resposta>`; desde a análise de código antes do PR, o log é `Sugestão da IA: "<resposta>"` (só os primeiros 100 caracteres, em JSON), sem a descrição. No passo 2 do README §4, procurar esta linha.
+
 ## 4. Por verificar
 
 - **Passo manual 1 (backend arranca sem erros de DI com `LLM_API_KEY`, `HF_SPACE_ID` vazio e `IA_CATEGORIAS_ULTIMO_RECURSO`): não corrido.** Precisa do `backend/.env` local alterado pelo utilizador (não foi lido nem editado) e de `docker compose restart poupame_backend` com a Postgres. Feito em vez disso: um teste de fumo que importa o `dist/` compilado, regista `logger` e repos simulados, regista as duas entradas de `config.infra` com o mesmo `Container.set(m.name, Container.get(...))` do loader, e obtém o `AICategorizationService` pelo typedi: os dois clientes são construídos, são as mesmas instâncias injetadas no service, `disponivel` é `false` sem `LLM_API_KEY`/`HF_SPACE_ID`, e `suggestCategory` devolve ok com `null`. Não cobre o resto do arranque (`loaders/index.ts` com a Postgres e o Express).
@@ -43,6 +47,8 @@
 - **Passo manual 3 (descrição sem sentido → categoria de último recurso com origem `llm`): não corrido.** Mesmo motivo, e da Postgres para ver `origem_sugestao`.
 - **Passo manual 4 (descrição só com histórico de último recurso → o LLM é chamado; sem `LLM_API_KEY`, devolve a de último recurso com origem `historico`): não corrido.** Precisa da BD local com o histórico "teste dia 16". A regra está coberta pelos testes "histórico só de último recurso não responde logo…" e "sem outra resposta, devolve a de último recurso do histórico".
 - **Passo 5 (testes automáticos):** corrido, ver §5.
+
+- **Passos 2 e 4 do README §4 depois do F0010 (nota de 2026-12-06, review do PR #110):** a camada do histórico parecido pode responder antes do LLM; o passo 4 em particular só chega ao LLM se não houver descrições parecidas com categoria normal. Usar um utilizador sem histórico parecido (o README aprovado não é editado).
 
 ## 5. Como correr a verificação
 

@@ -22,7 +22,7 @@
 
 - **Os parâmetros novos nunca foram enviados ao Groq real.** Sem chave nesta sessão, não está confirmado que o `openai/gpt-oss-20b` aceita `temperature: 0`, `max_completion_tokens`, `reasoning_effort: "low"` e `include_reasoning: false` juntos, nem que 400 tokens chegam ao raciocínio `low`, nem o tempo de resposta face aos 8 s. **Consequência:** se o Groq rejeitar algum parâmetro, todas as chamadas da camada 3 ficam com um `logger.error` com o status e o corpo, e a sugestão fica só com o histórico (sem resposta → 204); se 400 tokens não chegarem, o log diz `finish_reason: length` e o limite; se passar dos 8 s, o log diz `timeout de 8000 ms`. Em qualquer dos casos não há sugestões com origem `llm` até o utilizador correr os passos 1–4 do README §4 e, se preciso, ajustar `LLM_CATEGORIZACAO_*` ou `LLM_TIMEOUT_MS`.
 - **`LLM_MODEL` ainda definida num `.env` local ou no Render é ignorada em silêncio.** **Consequência:** vale o `openai/gpt-oss-20b` sem aviso; quem a tiver posto noutro modelo não vê esse modelo a ser usado. No deploy, apagar `LLM_MODEL` (e `HF_MODEL`) no Render e pôr `LLM_API_KEY` (README §7).
-- **`LLM_CATEGORIZACAO_MAX_TOKENS` definida vazia dá `maxTokens: 0`** (`Number('')`), tal como já acontece com `LLM_TIMEOUT_MS` e `IA_SPACE_TIMEOUT_MS`; o README só prevê vazio para as duas variáveis de raciocínio. **Consequência:** com a linha vazia, cada pedido leva `max_completion_tokens: 0` e o Groq deve recusá-lo com um erro HTTP registado, e a camada 3 não sugere nada até a linha ser apagada ou preenchida. Não foi alterado (fora do §3).
+- **(Resolvido a 2026-12-06: `LLM_CATEGORIZACAO_MAX_TOKENS` e `LLM_TIMEOUT_MS` vazias ou inválidas caem agora nos valores por omissão, 400 e 8000, com `inteiroOpcional` em `config/index.ts`; o que se segue já não acontece.)** **`LLM_CATEGORIZACAO_MAX_TOKENS` definida vazia dava `maxTokens: 0`** (`Number('')`), tal como já acontece com `LLM_TIMEOUT_MS` e `IA_SPACE_TIMEOUT_MS`; o README só prevê vazio para as duas variáveis de raciocínio. **Consequência:** com a linha vazia, cada pedido leva `max_completion_tokens: 0` e o Groq deve recusá-lo com um erro HTTP registado, e a camada 3 não sugere nada até a linha ser apagada ou preenchida. Não foi alterado (fora do §3).
 
 ## 3. Desvios do plano aprovado
 
@@ -38,6 +38,8 @@
 - **Passo manual 3 (tempo da sugestão abaixo dos 8 s): não corrido, sem valor medido.** O README pedia o valor neste RESULT; fica por registar.
 - **Passo manual 4 (`LLM_CATEGORIZACAO_MAX_TOKENS=5` → 204 e log com `finish_reason: length`): não corrido.** O formato do log está coberto pelo teste unitário com uma resposta simulada; não está confirmado que o Groq devolve `content` vazio com `finish_reason: "length"` neste caso.
 - **Passo 5 (testes automáticos):** corrido, ver §5.
+
+- **Passos 2 e 4 do README §4 depois do F0010 (nota de 2026-12-06, review do PR #110):** com a camada do histórico parecido, uma descrição nova pode ser respondida pelo histórico (p.ex. "Pingo Doce Porto" depois de gravar "Pingo Doce Matosinhos") antes de chegar ao LLM. Para estes passos testarem o LLM, usar um utilizador sem descrições parecidas no histórico (o README aprovado não é editado).
 
 ## 5. Como correr a verificação
 

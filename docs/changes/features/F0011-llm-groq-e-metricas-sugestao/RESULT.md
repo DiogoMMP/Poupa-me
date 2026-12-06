@@ -37,6 +37,8 @@
 - **Comentários que esta change tornou falsos**, fora da lista do §3 do README: `OrigemSugestao.ts` dizia `"llm" (HF Inference)` e passou a `"llm" (the LLM)`; a nota de cobertura do `CLAUDE.md` passou de 17 para 18 suites; o comentário de `ServicoTeste` no spec deixou de falar em HF Inference.
 - **Teste de fumo extra** (ver §4): o `LlmClient` compilado contra o endpoint real do Groq com uma chave inválida.
 
+- **Tooltip do gráfico mensal (2026-12-06, review do PR #110):** os meses sem sugestões continuam a 0 no gráfico, como o README §3 pede, mas o tooltip passa a dizer "Sem sugestões" nesses meses e "X% (a de b)" nos outros, para um mês sem medição não se confundir com 0% de acerto. A mensagem sem dados passa a "Não há transações com sugestão automática nos últimos 12 meses.", porque o endpoint só olha para esse período.
+
 ## 4. Por verificar
 
 - **Passo manual 1 (chave Groq real → sugestão com origem `llm`, logs sem chave): não corrido.** Não há conta nem chave Groq nesta sessão. Precisa de `LLM_API_KEY` real no `backend/.env`, backend reiniciado e um form de Saída com uma descrição sem histórico.
@@ -52,7 +54,7 @@
 - `cd backend && npm test` — corre as 137 specs em 18 suites; as desta change são `src/services/IACategorizacao/tests/LlmClient.spec.ts` (pedido enviado, 429/500, corpo cortado a 300, respostas sem conteúdo, JSON inválido, timeout por `abort`, erro de rede, chave fora dos logs) e os casos novos de `src/services/IACategorizacao/tests/IACategorizacaoService.spec.ts` (LLM saltado sem chave, `agregarMetricas`, `obterMetricas`).
 - `cd backend && npm run lint` — já falha antes desta change: tem de ficar nos 58 problemas pré-existentes, nos mesmos 18 ficheiros.
 - `cd frontend && npm run build && npm test -- --watch=false --browsers=ChromeHeadless` — compila o cartão novo (template AOT incluído) e corre as 26 specs.
-- **Manual:** os passos 1–5 do README §4 (ver §4 acima); para o passo 2 sem backend, instanciar `dist/services/IACategorizacao/LlmClient.js` com uma chave inválida e chamar `completar` mostra o 401 e o log sem a chave.
+- **Manual:** os passos 1–5 do README §4 (ver §4 acima); para o passo 2 sem backend, instanciar `dist/services/IACategorizacao/LlmClient.js` com uma chave inválida e chamar `completar` mostra o 401 e o log sem a chave. *(Atualizado a 2026-12-06: desde o F0013 o cliente compila para `dist/infra/llm/LlmClient.js`; o construtor recebe só o logger, a chave vem do `config` (`LLM_API_KEY`) e `completar(mensagens, { model, maxTokens, ... })` recebe as opções do pedido desde o F0012.)*
 
 ## 6. Inventário de alterações
 
