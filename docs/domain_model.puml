@@ -49,7 +49,7 @@ package "Transacao " <<aggregate>> {
     Transacao "1" --> "1" Tipo: é do tipo
     Transacao "1" --> "1" Status: encontra-se em
     Transacao "1" --> "1" Descricao: detalhada por
-    ' Camada que sugeriu a categoria (historico | modelo | llm); vem sempre com a categoria sugerida
+    ' Camada que sugeriu a categoria (historico | semelhante | llm); vem sempre com a categoria sugerida
     Transacao "1" --> "0..1" OrigemSugestao: sugerida por
 }
 
