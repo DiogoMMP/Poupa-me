@@ -9,7 +9,7 @@
 | **Testes** | `npm test -- --runInBand`: 22 suites, 213 testes, todos a passar — igual à linha de base; **0 novos** (o plano não pede testes: nenhum ficheiro de `src/` muda) |
 | **Lint** | `npm run lint`: 58 problemas, 51 erros, 7 avisos — igual à linha de base (51 erros), nenhum novo |
 | **Audit** | `npm audit --audit-level=high`: exit 0. `npm audit`: 22 (1 baixa, 21 moderadas, 0 altas, 0 críticas) — linha de base 46 (2 baixas, 34 moderadas, 7 altas, 3 críticas) |
-| **Commits** | Nenhum (o agente não faz commits). Os ficheiros estão alterados no working tree; ver §3 sobre a divisão em commits de §6 |
+| **Commits** | 3: `fix(backend): remove dependências não usadas e corrige vulnerabilidades` (as duas fases de §6 num só commit, ver §3), `docs(changes): regista o PR 2 do B0019` e um 3.º com as correções da análise antes do PR (registo e wiki, ver §3) |
 
 ## 1. O que foi fechado
 
@@ -40,7 +40,7 @@ As 21 moderadas são estas duas advisories contadas por cada pacote da cadeia (`
 ## 2. Pontos a decidir
 
 - **`esbuild` baixa via `tsx` (dev).** O `npm audit fix` sem `--force` não a corrigiu, e o plano não manda atualizar o `tsx`. *Consequência:* não bloqueia o `--audit-level=high`, mas o alerta do Dependabot fica aberto até alguém subir o `tsx` (o `tsx@4.23.x` usa `esbuild ~0.28.0`) ou até um PR agrupado do Dependabot o fazer.
-- **As moderadas de `typeorm` e `swagger-jsdoc` são de runtime.** A única correção é o `typeorm` 1.x (major). *Consequência:* os alertas do Dependabot ficam abertos e entram no *dismiss* justificado de §4.3 passo 3 do README, que hoje só nomeia `swagger-jsdoc` e `ts-jest`; o `typeorm` e o `nodemon` não estão nessa lista.
+- **As moderadas de `typeorm` e `swagger-jsdoc` são de runtime.** A única correção é o `typeorm` 1.x (major). *Consequência:* os alertas do Dependabot ficam abertos e entram no *dismiss* justificado de §4.3 passo 3 do README. A lista de moderadas esperadas que o README dá em §1 e §2 (decisões) só nomeia `swagger-jsdoc`, `ts-jest` e `@compodoc/compodoc`; o `typeorm`, o `jest` e o `nodemon` são novos nessa lista.
 
 ## 3. Desvios ao plano aprovado
 
@@ -48,7 +48,8 @@ As 21 moderadas são estas duas advisories contadas por cada pacote da cadeia (`
 
 - **A lista de moderadas sem correção de §1/§2 do README já não corresponde ao estado final.** O README fala de `swagger-jsdoc@6.2.8` → `glob@7.1.6`/`minimatch@3` e de `ts-jest` → `test-exclude@6` → `glob@7`. Depois das atualizações, o `swagger-jsdoc@6.3.0` usa `glob@11.1.0` e o `ts-jest` chega a `test-exclude@7.0.2` → `glob@10.5.0`; as advisories que restam são outras (as da tabela de §1), e apanham também `typeorm`, `jest` e `nodemon`. Não muda nada no código; muda a lista que o PR 5 e o *dismiss* de §4.3 têm de usar.
 - **O `npm audit fix` subiu `jest`, `ts-jest` e `typescript-eslint` no lockfile** (dentro dos ranges do `package.json`, que não mudaram). O `jest@30.5.x` é, segundo o próprio `npm audit`, o que traz `glob@13.0.7` com as moderadas; não há versão do Jest 30 sem elas que o `audit fix` aceite. Os testes e o lint continuam iguais à linha de base.
-- **As duas fases ficaram juntas no working tree.** §6 prevê um commit para a remoção e outro para as atualizações, mas as duas mexem nos mesmos dois ficheiros e o agente não pode fazer commits; o `package.json` e o `package-lock.json` têm o estado final. Para os dois commits, quem fizer o commit tem de reproduzir o passo 1 sozinho (repor os dois ficheiros, aplicar o passo 1, commit, aplicar o passo 2, commit) ou juntar as duas fases num commit.
+- **As duas fases foram num só commit.** §6 prevê um commit para a remoção e outro para as atualizações, mas as duas mexem nos mesmos dois ficheiros e foram implementadas juntas no working tree; ficaram num commit (`fix(backend): remove dependências não usadas e corrige vulnerabilidades`).
+- **Wiki atualizado** (depois da análise de código antes do PR, com o OK do utilizador): `docs/wiki/Estrutura.md` deixa de citar `express-jwt`, `argon2`, `agenda`/`agendash` e `celebrate`, e `docs/wiki/Despesas-Recorrentes.md` deixa de dizer que o processamento é feito com `agenda`/`agendash` (é feito a pedido pelo `DespesaRecorrenteProcessadorService`).
 - **O `git grep` de confirmação** (depois da remoção) foi corrido a partir de `backend/` com os caminhos equivalentes (`src`, `*.js`, `*.json`, `:!package*.json`). Foi também feita uma pesquisa mais larga em todo o `backend/` (incluindo `backend/tests/`) pelos 14 nomes sem aspas: a única ocorrência é a palavra "agendada" numa mensagem de `DespesaRecorrenteProcessadorService.ts`.
 
 ## 4. Por verificar
@@ -67,6 +68,8 @@ As 21 moderadas são estas duas advisories contadas por cada pacote da cadeia (`
 
 ## 6. Inventário de alterações
 
-- `backend/package.json` — alterado (14 dependências de runtime e 2 de dev removidas, `overrides` apagado, `express`/`swagger-jsdoc`/`typeorm` com mínimos novos)
+- `backend/package.json` — alterado (14 dependências de runtime e 3 de dev removidas, 17 no total, `overrides` apagado, `express`/`swagger-jsdoc`/`typeorm` com mínimos novos)
 - `backend/package-lock.json` — alterado (regenerado)
 - `docs/changes/bugfixes/B0019-vulnerabilidades-dependencias/RESULT-PR2.md` — novo
+- `docs/wiki/Estrutura.md` — alterado (tech stack sem os pacotes removidos)
+- `docs/wiki/Despesas-Recorrentes.md` — alterado (processamento sem `agenda`/`agendash`)

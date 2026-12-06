@@ -12,8 +12,8 @@ lado correspondente no frontend.
 
 ## Processamento e conclusão
 
-O processamento de despesas recorrentes (transformar o molde em transações reais, geridas por
-`agenda`/`agendash` — ver [[Estrutura]]) passou por várias rondas de correção:
+O processamento de despesas recorrentes (transformar o molde em transações reais, feito a pedido
+pelo `DespesaRecorrenteProcessadorService` — ver [[Estrutura]]) passou por várias rondas de correção:
 
 - `8e5737f` — alterações no backend referentes a despesas mensais e recorrentes.
 - `b81fb32` — correções na conclusão ("marcar como paga/ocorrida") de despesas recorrentes.
@@ -41,4 +41,4 @@ filtrada.
 ## Ver também
 
 - [[Transacoes]] — o que é efetivamente gerado a partir de uma despesa recorrente.
-- [[Estrutura]] — `agenda`/`agendash` como mecanismo de scheduling.
+- [[Estrutura]] — tech stack do backend.
