@@ -17,21 +17,21 @@ import { IconComponent, ICON_NAMES } from '../app/shared/components/icon/icon.co
         style="width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 8px;
                border: 1px solid var(--brand-border, #334155); background: var(--brand-accent-bg, #0b253a);
                color: var(--brand-text, #e2e8f0); font-size: 14px; outline: none;"
-        />
-        <p style="margin: 0; font-size: 13px; color: var(--brand-text, #94a3b8); opacity: 0.7;">
-          {{ filtered.length }} de {{ total }} ícones
-        </p>
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; max-height: 560px; overflow-y: auto;">
-          @for (n of filtered; track n) {
-<div style="display: flex; flex-direction: column; align-items: center; gap: 6px;
-             padding: 12px 8px; border-radius: 8px; border: 1px solid var(--brand-border, rgba(148,163,184,0.15));">
-              <app-icon [name]="n" [size]="24" color="currentColor"></app-icon>
-              <span style="font-size: 11px; text-align: center; word-break: break-word; color: var(--brand-text, #cbd5e1);">{{ n }}</span>
-            </div>
-          }
-        </div>
+      />
+      <p style="margin: 0; font-size: 13px; color: var(--brand-text, #94a3b8); opacity: 0.7;">
+        {{ filtered.length }} de {{ total }} ícones
+      </p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; max-height: 560px; overflow-y: auto;">
+        @for (n of filtered; track n) {
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;
+               padding: 12px 8px; border-radius: 8px; border: 1px solid var(--brand-border, rgba(148,163,184,0.15));">
+            <app-icon [name]="n" [size]="24" color="currentColor"></app-icon>
+            <span style="font-size: 11px; text-align: center; word-break: break-word; color: var(--brand-text, #cbd5e1);">{{ n }}</span>
+          </div>
+        }
       </div>
-    `
+    </div>
+  `
 })
 class IconCatalogoComponent {
   readonly total = ICON_NAMES.length;
