@@ -2,10 +2,7 @@ import { describe, it, expect } from '@jest/globals';
 import { readFileSync } from 'node:fs';
 import { normalizarDescricao } from '../src/utils/normalizarDescricao.js';
 
-/**
- * The examples live in a shared JSON file: the categorizador Space (F0010) runs the same file against its Python
- * normalization, so both implementations never diverge.
- */
+/** The examples live in a JSON file, so they can be read and extended without touching the test. */
 const exemplos = JSON.parse(
     readFileSync(new URL('./fixtures/exemplos_normalizacao.json', import.meta.url), 'utf-8')
 ) as { entrada: string; esperado: string }[];

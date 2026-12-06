@@ -1,9 +1,9 @@
 import {CategoriasDTO} from '../../categorias/dto/categorias.dto';
 
 /**
- * Camada que sugeriu a categoria: histórico do utilizador, modelo próprio (Space) ou LLM.
+ * Camada que sugeriu a categoria: histórico do utilizador (descrição igual ou parecida) ou LLM.
  */
-export type OrigemSugestao = 'historico' | 'modelo' | 'llm';
+export type OrigemSugestao = 'historico' | 'semelhante' | 'llm';
 
 /**
  * Resposta do `GET /ia-categorizacao/sugerir`.
@@ -11,8 +11,6 @@ export type OrigemSugestao = 'historico' | 'modelo' | 'llm';
 export interface SugestaoCategoriaDTO {
   categoria: CategoriasDTO;
   origem: OrigemSugestao;
-  /** Confiança do modelo (0–1); só na origem `modelo`. */
-  confianca: number | null;
 }
 
 /**
@@ -44,7 +42,7 @@ export interface MetricasSugestaoDTO {
   /** Primeiro dia contado (AAAA-MM-DD). */
   desde: string;
   total: ContagemSugestaoDTO;
-  /** Sempre as 3 origens, pela ordem historico, modelo, llm. */
+  /** Sempre as 3 origens, pela ordem historico, semelhante, llm. */
   porOrigem: MetricaOrigemDTO[];
   /** Sempre os 12 meses, do mais antigo ao atual. */
   porMes: MetricaMesDTO[];

@@ -156,7 +156,7 @@ export class EstatisticasComponent implements OnInit {
   /** Rótulos das origens da sugestão, na tabela do cartão. */
   readonly rotuloOrigem: Record<OrigemSugestao, string> = {
     historico: 'Histórico',
-    modelo: 'Modelo próprio',
+    semelhante: 'Descrição parecida',
     llm: 'LLM'
   };
 

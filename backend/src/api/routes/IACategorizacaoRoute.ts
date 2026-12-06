@@ -19,10 +19,10 @@ export default (app: Router) => {
      *     summary: Sugere uma categoria para a descrição de uma transação
      *     description: >
      *       Sugere uma categoria em camadas, parando na primeira resposta aceite: o histórico do utilizador autenticado
-     *       (transações com a mesma descrição normalizada), o modelo próprio no Hugging Face Space (se configurado e com
-     *       confiança acima do limiar) e, por fim, o LLM. Só são sugeridas categorias ativas que encaixam no tipo e sem
-     *       papel; as de último recurso (as listadas em IA_CATEGORIAS_ULTIMO_RECURSO) só são sugeridas quando nenhuma
-     *       camada tem outra resposta. Requer autenticação.
+     *       com a mesma descrição normalizada, depois com descrições parecidas (semelhança acima de IA_LIMIAR_SEMELHANCA)
+     *       e, por fim, o LLM. Só são sugeridas categorias ativas que encaixam no tipo e sem papel; as de último recurso
+     *       (as listadas em IA_CATEGORIAS_ULTIMO_RECURSO) só são sugeridas quando nenhuma camada tem outra resposta.
+     *       Requer autenticação.
      *     security:
      *       - bearerAuth: []
      *     parameters:
@@ -66,12 +66,8 @@ export default (app: Router) => {
      *                       nullable: true
      *                 origem:
      *                   type: string
-     *                   enum: [historico, modelo, llm]
+     *                   enum: [historico, semelhante, llm]
      *                   description: Camada que sugeriu a categoria
-     *                 confianca:
-     *                   type: number
-     *                   nullable: true
-     *                   description: Confiança do modelo (0–1); só na origem "modelo"
      *             example:
      *               categoria:
      *                 id: "CAT00000000003"
@@ -81,7 +77,6 @@ export default (app: Router) => {
      *                 ordem: 1
      *                 papel: null
      *               origem: "historico"
-     *               confianca: null
      *       204:
      *         description: Nenhuma camada tem sugestão para esta descrição (o form fica sem sugestão)
      *       400:
@@ -133,7 +128,7 @@ export default (app: Router) => {
      *                         properties:
      *                           origem:
      *                             type: string
-     *                             enum: [historico, modelo, llm]
+     *                             enum: [historico, semelhante, llm]
      *                       - $ref: '#/components/schemas/ContagemSugestao'
      *                 porMes:
      *                   type: array
@@ -152,7 +147,7 @@ export default (app: Router) => {
      *               total: { sugestoes: 40, aceites: 30, taxaAcerto: 0.75 }
      *               porOrigem:
      *                 - { origem: "historico", sugestoes: 25, aceites: 23, taxaAcerto: 0.92 }
-     *                 - { origem: "modelo", sugestoes: 0, aceites: 0, taxaAcerto: null }
+     *                 - { origem: "semelhante", sugestoes: 0, aceites: 0, taxaAcerto: null }
      *                 - { origem: "llm", sugestoes: 15, aceites: 7, taxaAcerto: 0.4667 }
      *               porMes:
      *                 - { ano: 2025, mes: 12, sugestoes: 0, aceites: 0, taxaAcerto: null }

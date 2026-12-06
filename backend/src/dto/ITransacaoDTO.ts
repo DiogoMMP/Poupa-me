@@ -33,7 +33,7 @@ export interface ITransacaoInputDTO {
     userId?: string;
     /** Categoria proposed by GET /ia-categorizacao/sugerir (kept even if the user picked another one). Sent with origemSugestao. */
     categoriaSugeridaId?: string;
-    /** Layer that proposed it: 'historico' | 'modelo' | 'llm'. */
+    /** Layer that proposed it: 'historico' | 'semelhante' | 'llm'. */
     origemSugestao?: string;
 }
 
@@ -47,7 +47,7 @@ export interface ITransacaoReembolsoDTO {
     userId?: string;
     /** Categoria proposed by GET /ia-categorizacao/sugerir (kept even if the user picked another one). Sent with origemSugestao. */
     categoriaSugeridaId?: string;
-    /** Layer that proposed it: 'historico' | 'modelo' | 'llm'. */
+    /** Layer that proposed it: 'historico' | 'semelhante' | 'llm'. */
     origemSugestao?: string;
 }
 

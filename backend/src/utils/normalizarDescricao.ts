@@ -3,8 +3,7 @@
  * lowercase → NFD decomposition without diacritics → digits removed → every run of characters other than a-z becomes
  * one space → spaces collapsed and trimmed. e.g. "Pagamento 123 - Tarifário" → "pagamento tarifario".
  *
- * The categorizador Space (F0010) implements the same rules in Python; both are tested against the shared examples in
- * backend/tests/fixtures/exemplos_normalizacao.json, so change them together.
+ * The examples in backend/tests/fixtures/exemplos_normalizacao.json pin these rules (backend/tests/normalizarDescricao.spec.ts).
  */
 export function normalizarDescricao(descricao: string): string {
     return descricao

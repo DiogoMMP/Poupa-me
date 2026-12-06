@@ -25,6 +25,13 @@ function booleanoOpcional(valor: string | undefined): boolean | undefined {
     return undefined;
 }
 
+/** A threshold in (0, 1] from the environment; empty, not a number or out of range falls back to the default. */
+function limiarOpcional(valor: string | undefined, omissao: number): number {
+    if (valor === undefined || valor.trim() === '') return omissao;
+    const numero = Number(valor);
+    return Number.isFinite(numero) && numero > 0 && numero <= 1 ? numero : omissao;
+}
+
 export default {
     port: parseInt(process.env.PORT || '10000', 10),
 
@@ -108,13 +115,10 @@ export default {
     },
 
     infra: {
-        llmClient: { name: 'LlmClient', path: '../infra/llm/LlmClient.js' },
-        categorizadorSpaceClient: { name: 'CategorizadorSpaceClient', path: '../infra/categorizador/CategorizadorSpaceClient.js' }
+        llmClient: { name: 'LlmClient', path: '../infra/llm/LlmClient.js' }
     },
 
     ai: {
-        // Token Hugging Face, só para o Space (camada 2).
-        hfToken: process.env.HF_TOKEN,
         // LLM (F0011/F0012): ligação partilhada a uma API compatível com a da OpenAI (Groq por omissão); sem LLM_API_KEY o LLM é saltado. Cada uso tem o seu modelo e parâmetros (LLM_<USO>_*); REASONING_EFFORT e INCLUDE_REASONING vazios = não enviados (modelos sem raciocínio).
         llm: {
             baseUrl: process.env.LLM_BASE_URL ?? 'https://api.groq.com/openai/v1',
@@ -127,10 +131,8 @@ export default {
                 includeReasoning: booleanoOpcional(process.env.LLM_CATEGORIZACAO_INCLUDE_REASONING ?? 'false'),
             },
         },
-        // Categorizador Space (camada 2 da sugestão, F0009): id "owner/nome" ou URL; sem ele a camada é saltada.
-        spaceId: process.env.HF_SPACE_ID,
-        spaceTimeoutMs: Number(process.env.IA_SPACE_TIMEOUT_MS ?? 8000),
-        limiarConfianca: Number(process.env.IA_LIMIAR_CONFIANCA ?? 0.6),
+        // Histórico parecido (camada 2 da sugestão, F0010): semelhança mínima (0 a 1, exclusivo de 0) para uma descrição passada votar na sua categoria.
+        limiarSemelhanca: limiarOpcional(process.env.IA_LIMIAR_SEMELHANCA, 0.6),
         // Categorias de último recurso: só sugeridas quando nenhuma camada tem outra resposta, e o LLM é instruído a usá-las
         // só em último caso (comparação sem maiúsculas, acentos nem pontuação). Só vêm do ambiente: sem a variável, nenhuma.
         categoriasUltimoRecurso: (process.env.IA_CATEGORIAS_ULTIMO_RECURSO ?? '')

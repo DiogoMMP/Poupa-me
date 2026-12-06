@@ -13,8 +13,8 @@ import { ORIGENS_SUGESTAO } from '../../domain/Transacao/ValueObjects/OrigemSuge
 import type { Categoria } from '../../domain/Categoria/Entities/Categoria.js';
 import { CategoriaMap } from '../../mappers/CategoriaMap.js';
 import { normalizarDescricao } from '../../utils/normalizarDescricao.js';
+import { calcularSemelhancas } from '../../utils/semelhancaDescricao.js';
 import type ILlmClient from '../../infra/llm/ILlmClient.js';
-import type ICategorizadorSpaceClient from '../../infra/categorizador/ICategorizadorSpaceClient.js';
 
 /** How the LLM prompt names the movimento, so that an Entrada form is not described as a despesa. */
 export function nomeDoMovimento(tipo?: 'Entrada' | 'Saída'): string {
@@ -87,10 +87,16 @@ export function agregarMetricas(linhas: IMetricaSugestaoLinha[], agora: Date): I
     };
 }
 
+/** Winners of one history layer: among the normal categorias and among the categorias de último recurso. */
+interface IVencedoras {
+    preferida: Categoria | null;
+    ultimoRecurso: Categoria | null;
+}
+
 /**
  * Suggests a categoria for a transação description in layers, stopping at the first accepted answer (F0009):
  * 1. the user's own history (same normalized descricao);
- * 2. the categorizador Space, when configured and confident enough;
+ * 2. the user's own history with a similar descricao (calcularSemelhancas, at least IA_LIMIAR_SEMELHANCA, F0010);
  * 3. the LLM, through an OpenAI-compatible API (Groq by default, F0011).
  * Every layer only chooses among the same candidatas: active categorias that fit the tipo, without the categorias with
  * a papel, which only the system assigns. The categorias named in IA_CATEGORIAS_ULTIMO_RECURSO are candidatas too, but
@@ -103,7 +109,6 @@ export default class AICategorizationService implements IIACategorizacaoService 
         @Inject('GrupoCategoriaRepo') private grupoCategoriaRepo: IGrupoCategoriaRepo,
         @Inject('TransacaoRepo') private transacaoRepo: ITransacaoRepo,
         @Inject('LlmClient') private llmClient: ILlmClient,
-        @Inject('CategorizadorSpaceClient') private spaceClient: ICategorizadorSpaceClient,
         @Inject('logger') private logger: { error: (...args: unknown[]) => void, info: (...args: unknown[]) => void }
     ) {}
 
@@ -130,55 +135,40 @@ export default class AICategorizationService implements IIACategorizacaoService 
 
             // Answers in a categoria de último recurso, kept until no layer has another answer
             let historicoUltimo: Categoria | null = null;
-            let modeloAbaixo: { categoria: Categoria; confianca: number } | null = null;
-            let modeloUltimo: { categoria: Categoria; confianca: number } | null = null;
+            let semelhanteUltimo: Categoria | null = null;
             let llmUltimo: Categoria | null = null;
 
-            // 3. Layer 1: the user's own history
+            // 3. Layers 1 and 2: the user's own history, same descricao first, then similar ones
             if (normalizada) {
-                const { preferida, ultimoRecurso } = await this.sugerirPeloHistorico(normalizada, userId, candidatas);
-                if (preferida) {
-                    return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(preferida), origem: 'historico', confianca: null });
+                const { exato, semelhante } = await this.sugerirPeloHistorico(normalizada, userId, candidatas);
+                if (exato.preferida) {
+                    return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(exato.preferida), origem: 'historico' });
                 }
-                historicoUltimo = ultimoRecurso;
+                if (semelhante.preferida) {
+                    return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(semelhante.preferida), origem: 'semelhante' });
+                }
+                historicoUltimo = exato.ultimoRecurso;
+                semelhanteUltimo = semelhante.ultimoRecurso;
             }
 
-            // 4. Layer 2: the categorizador Space; below the threshold it is kept as a fallback for the LLM
-            if (normalizada && this.spaceClient.disponivel) {
-                const previsao = await this.spaceClient.predict(description, candidatas.map(c => c.id.toString()));
-                const categoria = previsao ? candidatas.find(c => c.id.toString() === previsao.categoriaId) : undefined;
-                if (previsao && categoria) {
-                    if (this.ehUltimoRecurso(categoria)) {
-                        modeloUltimo = { categoria, confianca: previsao.confianca };
-                    } else if (previsao.confianca >= config.ai.limiarConfianca) {
-                        return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(categoria), origem: 'modelo', confianca: previsao.confianca });
-                    } else {
-                        modeloAbaixo = { categoria, confianca: previsao.confianca };
-                    }
-                }
-            }
-
-            // 5. Layer 3: the LLM
+            // 4. Layer 3: the LLM
             const doLlm = await this.sugerirPeloLlm(description, candidatas, tipo);
             if (doLlm && !this.ehUltimoRecurso(doLlm)) {
-                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(doLlm), origem: 'llm', confianca: null });
+                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(doLlm), origem: 'llm' });
             }
             if (doLlm) {
                 llmUltimo = doLlm;
             }
 
-            // 6. Fallbacks: a normal answer below the threshold, then the último recurso answers (LLM, model, history)
-            if (modeloAbaixo) {
-                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(modeloAbaixo.categoria), origem: 'modelo', confianca: modeloAbaixo.confianca });
-            }
+            // 5. Fallbacks: the último recurso answers (LLM, similar history, same history)
             if (llmUltimo) {
-                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(llmUltimo), origem: 'llm', confianca: null });
+                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(llmUltimo), origem: 'llm' });
             }
-            if (modeloUltimo) {
-                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(modeloUltimo.categoria), origem: 'modelo', confianca: modeloUltimo.confianca });
+            if (semelhanteUltimo) {
+                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(semelhanteUltimo), origem: 'semelhante' });
             }
             if (historicoUltimo) {
-                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(historicoUltimo), origem: 'historico', confianca: null });
+                return Result.ok<ISugestaoCategoriaDTO | null>({ categoria: CategoriaMap.toDTO(historicoUltimo), origem: 'historico' });
             }
 
             // No layer had a suggestion: the form simply stays without one
@@ -235,50 +225,84 @@ export default class AICategorizationService implements IIACategorizacaoService 
     }
 
     /**
-     * Layer 1: among the user's past transações with the same normalized descricao in a candidata, the categoria used
-     * most often; ties go to the most recently used one. The winner is computed separately among the normal categorias
-     * (preferida) and among the categorias de último recurso (ultimoRecurso). Errors move on to the next layer.
+     * Layers 1 and 2, from one read of the user's history, among the past transações in a candidata:
+     * - exato: the transações with the same normalized descricao; the categoria used most often wins;
+     * - semelhante: the transações with a different but similar normalized descricao (calcularSemelhancas, at least
+     *   config.ai.limiarSemelhanca); each votes for its categoria with semelhança × number of transações, most votes win.
+     * In both, ties go to the most recently used categoria, and the winner is computed separately among the normal
+     * categorias (preferida) and among the categorias de último recurso (ultimoRecurso). Errors move on to the next layer.
      */
-    private async sugerirPeloHistorico(normalizada: string, userId: string, candidatas: Categoria[]): Promise<{ preferida: Categoria | null; ultimoRecurso: Categoria | null }> {
+    private async sugerirPeloHistorico(normalizada: string, userId: string, candidatas: Categoria[]): Promise<{ exato: IVencedoras; semelhante: IVencedoras }> {
         try {
             const candidataPorId = new Map(candidatas.map(c => [c.id.toString(), c]));
-            const porCategoria = new Map<string, { total: number; ultima: number }>();
 
             const historico = await this.transacaoRepo.findHistoricoDescricoes(userId);
-            for (const linha of historico) {
-                if (!candidataPorId.has(linha.categoriaDomainId)) continue;
-                if (normalizarDescricao(linha.descricao) !== normalizada) continue;
-                const acumulado = porCategoria.get(linha.categoriaDomainId) ?? { total: 0, ultima: 0 };
-                acumulado.total += linha.total;
-                acumulado.ultima = Math.max(acumulado.ultima, linha.ultima.getTime());
-                porCategoria.set(linha.categoriaDomainId, acumulado);
-            }
+            const linhas = historico
+                .filter(linha => candidataPorId.has(linha.categoriaDomainId))
+                .map(linha => ({ ...linha, normalizadaLinha: normalizarDescricao(linha.descricao) }))
+                .filter(linha => linha.normalizadaLinha !== '');
 
-            const vencedoras: Record<'preferida' | 'ultimoRecurso', { categoria: Categoria; total: number; ultima: number } | null> = {
-                preferida: null,
-                ultimoRecurso: null
+            const acumular = (acumulado: Map<string, { pontuacao: number; ultima: number }>, categoriaId: string, pontos: number, ultima: Date) => {
+                const daCategoria = acumulado.get(categoriaId) ?? { pontuacao: 0, ultima: 0 };
+                daCategoria.pontuacao += pontos;
+                daCategoria.ultima = Math.max(daCategoria.ultima, ultima.getTime());
+                acumulado.set(categoriaId, daCategoria);
             };
-            for (const [id, { total, ultima }] of porCategoria) {
-                const categoria = candidataPorId.get(id);
-                if (!categoria) continue;
-                const grupo = this.ehUltimoRecurso(categoria) ? 'ultimoRecurso' : 'preferida';
-                const melhor = vencedoras[grupo];
-                if (!melhor || total > melhor.total || (total === melhor.total && ultima > melhor.ultima)) {
-                    vencedoras[grupo] = { categoria, total, ultima };
-                }
+
+            const exato = new Map<string, { pontuacao: number; ultima: number }>();
+            for (const linha of linhas) {
+                if (linha.normalizadaLinha !== normalizada) continue;
+                acumular(exato, linha.categoriaDomainId, linha.total, linha.ultima);
             }
 
-            return { preferida: vencedoras.preferida?.categoria ?? null, ultimoRecurso: vencedoras.ultimoRecurso?.categoria ?? null };
+            // The descricao equal to the consulta is a documento too, so that the IDF counts it
+            const documentos = [...new Set(linhas.map(linha => linha.normalizadaLinha))];
+            const valores = calcularSemelhancas(normalizada, documentos);
+            const semelhancas = new Map(documentos.map((documento, i) => [documento, valores[i] ?? 0]));
+
+            const semelhante = new Map<string, { pontuacao: number; ultima: number }>();
+            for (const linha of linhas) {
+                if (linha.normalizadaLinha === normalizada) continue;
+                const semelhanca = semelhancas.get(linha.normalizadaLinha) ?? 0;
+                if (semelhanca < config.ai.limiarSemelhanca) continue;
+                acumular(semelhante, linha.categoriaDomainId, semelhanca * linha.total, linha.ultima);
+            }
+
+            return {
+                exato: this.escolherVencedoras(exato, candidataPorId),
+                semelhante: this.escolherVencedoras(semelhante, candidataPorId)
+            };
         } catch (e) {
             this.logger.error('AICategorizationService: histórico indisponível: %o', e);
-            return { preferida: null, ultimoRecurso: null };
+            return { exato: { preferida: null, ultimoRecurso: null }, semelhante: { preferida: null, ultimoRecurso: null } };
         }
     }
 
     /**
+     * The winners of one history layer: the highest pontuacao, ties to the most recent use, computed separately among the
+     * normal categorias (preferida) and among the categorias de último recurso (ultimoRecurso).
+     */
+    private escolherVencedoras(acumulado: Map<string, { pontuacao: number; ultima: number }>, candidataPorId: Map<string, Categoria>): IVencedoras {
+        const vencedoras: Record<'preferida' | 'ultimoRecurso', { categoria: Categoria; pontuacao: number; ultima: number } | null> = {
+            preferida: null,
+            ultimoRecurso: null
+        };
+        for (const [id, { pontuacao, ultima }] of acumulado) {
+            const categoria = candidataPorId.get(id);
+            if (!categoria) continue;
+            const grupo = this.ehUltimoRecurso(categoria) ? 'ultimoRecurso' : 'preferida';
+            const melhor = vencedoras[grupo];
+            if (!melhor || pontuacao > melhor.pontuacao || (pontuacao === melhor.pontuacao && ultima > melhor.ultima)) {
+                vencedoras[grupo] = { categoria, pontuacao, ultima };
+            }
+        }
+
+        return { preferida: vencedoras.preferida?.categoria ?? null, ultimoRecurso: vencedoras.ultimoRecurso?.categoria ?? null };
+    }
+
+    /**
      * Layer 3: asks the LLM to pick one of the candidatas by its number in the list (a nome is accepted as a fallback,
-     * interpretarRespostaLlm). An answer that is not a candidata is rejected. Errors move on (the caller may still fall
-     * back to a low-confidence model answer).
+     * interpretarRespostaLlm). An answer that is not a candidata is rejected. Errors move on.
      */
     private async sugerirPeloLlm(description: string, candidatas: Categoria[], tipo?: 'Entrada' | 'Saída'): Promise<Categoria | null> {
         if (!this.llmClient.disponivel) return null;

@@ -4,14 +4,14 @@ import {ValueObject} from "../../../core/domain/ValueObject.js";
 
 /**
  * Valid origens of an automatic categoria suggestion: the layer that proposed it.
- * "historico" (the user's own past transactions), "modelo" (the categorizador Space) or "llm" (the LLM).
+ * "historico" (the user's past transações with the same normalized descricao), "semelhante" (the user's past transações with a similar descricao) or "llm" (the LLM).
  */
-export type OrigemSugestaoType = "historico" | "modelo" | "llm";
+export type OrigemSugestaoType = "historico" | "semelhante" | "llm";
 
 /**
  * List of the supported origens.
  */
-export const ORIGENS_SUGESTAO: readonly OrigemSugestaoType[] = ["historico", "modelo", "llm"];
+export const ORIGENS_SUGESTAO: readonly OrigemSugestaoType[] = ["historico", "semelhante", "llm"];
 
 /**
  * Properties required to create an OrigemSugestao value object.

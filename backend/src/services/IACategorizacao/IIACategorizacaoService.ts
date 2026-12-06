@@ -4,7 +4,7 @@ import type { IMetricasSugestaoDTO } from '../../dto/IMetricasSugestaoDTO.js';
 
 export default interface IIACategorizacaoService {
     /**
-     * Suggests a categoria for a descricao, trying the user's history, then the categorizador Space, then the LLM.
+     * Suggests a categoria for a descricao, trying the user's history (same, then similar descricao), then the LLM.
      * @param userId - The user creating the transação (their own history is used, also for Admins).
      * @param tipo - Tipo of the form; restricts the candidatas to groups of that tipo, "Ambos" or no group.
      * @returns Ok with null when no layer has a suggestion; fails only on invalid input or an unexpected error.
