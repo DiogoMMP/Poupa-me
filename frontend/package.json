@@ -56,7 +56,7 @@
   },
   "devDependencies": {
     "@angular-devkit/architect": "^0.2102.32",
-    "@angular-devkit/build-angular": "^21.2.32",
+    "@angular-devkit/build-angular": "^22.3.0",
     "@angular-devkit/core": "^21.2.32",
     "@angular/build": "^21.2.32",
     "@angular/cli": "^21.2.32",
