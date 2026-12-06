@@ -2,8 +2,8 @@
 
   <!-- Mobile overlay — closes sidebar on tap -->
   <div class="sidebar-overlay"
-       [class.visible]="sidebarOpen()"
-       (click)="closeSidebar()">
+    [class.visible]="sidebarOpen()"
+    (click)="closeSidebar()">
   </div>
 
   <!-- Sidebar esquerda -->
@@ -27,24 +27,28 @@
     <app-confirm-dialog></app-confirm-dialog>
 
     <main class="content">
-      <div class="banco-required-message" *ngIf="blocked()">
-        <app-icon name="Bank" [size]="48" class="banco-required-icon"></app-icon>
-        <ng-container *ngIf="showLoadingBancos()">
-          <p>A carregar...</p>
-        </ng-container>
-        <ng-container *ngIf="showBancosLoadError()">
-          <p>Não foi possível carregar os bancos.</p>
-          <button type="button" (click)="retryLoadBancos()">Tentar novamente</button>
-        </ng-container>
-        <ng-container *ngIf="showSelectBancoPrompt()">
-          <p>Selecione um banco no menu lateral para continuar.</p>
-        </ng-container>
-        <ng-container *ngIf="showCreateBancoPrompt()">
-          <p>Ainda não tem nenhum banco. Crie um para começar a usar a aplicação.</p>
-          <button type="button" routerLink="/bancos/criar">Criar banco</button>
-        </ng-container>
-      </div>
-      <router-outlet *ngIf="!blocked()"></router-outlet>
+      @if (blocked()) {
+        <div class="banco-required-message">
+          <app-icon name="Bank" [size]="48" class="banco-required-icon"></app-icon>
+          @if (showLoadingBancos()) {
+            <p>A carregar...</p>
+          }
+          @if (showBancosLoadError()) {
+            <p>Não foi possível carregar os bancos.</p>
+            <button type="button" (click)="retryLoadBancos()">Tentar novamente</button>
+          }
+          @if (showSelectBancoPrompt()) {
+            <p>Selecione um banco no menu lateral para continuar.</p>
+          }
+          @if (showCreateBancoPrompt()) {
+            <p>Ainda não tem nenhum banco. Crie um para começar a usar a aplicação.</p>
+            <button type="button" routerLink="/bancos/criar">Criar banco</button>
+          }
+        </div>
+      }
+      @if (!blocked()) {
+        <router-outlet></router-outlet>
+      }
     </main>
   </div>
 

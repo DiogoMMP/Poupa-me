@@ -1,5 +1,5 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, ViewEncapsulation } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { IconComponent } from '../icon/icon.component';
 
@@ -16,7 +16,7 @@ import { IconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-entity-card',
   standalone: true,
-  imports: [CommonModule, RouterModule, IconComponent],
+  imports: [RouterModule, IconComponent],
   templateUrl: './entity-card.component.html',
   styleUrls: ['./entity-card.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

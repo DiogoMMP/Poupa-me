@@ -1,5 +1,5 @@
 import { Component, Input, ChangeDetectionStrategy, forwardRef, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 /**
@@ -16,7 +16,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 @Component({
   selector: 'app-money-input',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './money-input.component.html',
   styleUrls: ['./money-input.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

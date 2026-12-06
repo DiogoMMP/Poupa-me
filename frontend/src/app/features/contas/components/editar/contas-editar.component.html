@@ -5,59 +5,61 @@
       <p class="form-subtitle">Atualize as informações da conta</p>
     </div>
 
-    <div *ngIf="vm.isLoading$ | async" class="loading-state">A carregar...</div>
+    @if (vm.isLoading$ | async) {
+      <div class="loading-state">A carregar...</div>
+    }
 
-    <form *ngIf="!(vm.isLoading$ | async)" [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
-      <div class="form-field">
-        <label for="nome" class="form-label">Nome</label>
-        <input
-          type="text"
-          id="nome"
-          formControlName="nome"
-          class="form-input"
-          placeholder="Ex: Santander">
-      </div>
-
-      <div class="form-field">
-        <label for="icon" class="form-label">Ícone</label>
-        <div class="emoji-input-group">
+    @if (!(vm.isLoading$ | async)) {
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
+        <div class="form-field">
+          <label for="nome" class="form-label">Nome</label>
           <input
             type="text"
-            id="icon"
-            formControlName="icon"
+            id="nome"
+            formControlName="nome"
             class="form-input"
-            placeholder="Emoji da conta"
-            readonly>
-          <button type="button" class="emoji-btn" (click)="toggleEmojiPicker()" title="Escolher emoji">
-            <span class="emoji-btn-icon">{{ form.get('icon')?.value || '😀' }}</span>
-          </button>
-        </div>
-
-        <!-- Picmo Emoji Picker Modal -->
-        <div *ngIf="showEmojiPicker" class="emoji-modal-backdrop" (click)="closeEmojiPicker()">
-          <div class="emoji-modal" (click)="$event.stopPropagation()">
-            <div class="emoji-modal-header">
-              <h3 class="emoji-modal-title">Escolha um Emoji</h3>
-              <button type="button" class="emoji-modal-close" (click)="closeEmojiPicker()">✕</button>
-            </div>
-            <div class="emoji-modal-body">
-              <div #emojiPickerContainer class="picmo-container"></div>
-            </div>
+            placeholder="Ex: Santander">
           </div>
-        </div>
+          <div class="form-field">
+            <label for="icon" class="form-label">Ícone</label>
+            <div class="emoji-input-group">
+              <input
+                type="text"
+                id="icon"
+                formControlName="icon"
+                class="form-input"
+                placeholder="Emoji da conta"
+                readonly>
+                <button type="button" class="emoji-btn" (click)="toggleEmojiPicker()" title="Escolher emoji">
+                  <span class="emoji-btn-icon">{{ form.get('icon')?.value || '😀' }}</span>
+                </button>
+              </div>
+              <!-- Picmo Emoji Picker Modal -->
+              @if (showEmojiPicker) {
+                <div class="emoji-modal-backdrop" (click)="closeEmojiPicker()">
+                  <div class="emoji-modal" (click)="$event.stopPropagation()">
+                    <div class="emoji-modal-header">
+                      <h3 class="emoji-modal-title">Escolha um Emoji</h3>
+                      <button type="button" class="emoji-modal-close" (click)="closeEmojiPicker()">✕</button>
+                    </div>
+                    <div class="emoji-modal-body">
+                      <div #emojiPickerContainer class="picmo-container"></div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="form-actions">
+              <button type="submit" [disabled]="form.invalid || (vm.isLoading$ | async)">
+                <app-icon name="FloppyDisk" [size]="16"></app-icon>
+                <span>Guardar</span>
+              </button>
+              <button type="button" routerLink="/contas" class="btn-secondary">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        }
       </div>
-
-      <div class="form-actions">
-        <button type="submit" [disabled]="form.invalid || (vm.isLoading$ | async)">
-          <app-icon name="FloppyDisk" [size]="16"></app-icon>
-          <span>Guardar</span>
-        </button>
-
-        <button type="button" routerLink="/contas" class="btn-secondary">
-          Cancelar
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
+    </div>
 

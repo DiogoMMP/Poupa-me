@@ -1,5 +1,5 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { DespesaRecorrenteModel } from '../../../features/despesas-recorrentes/models/despesas-recorrentes.model';
 
 /**
@@ -14,7 +14,7 @@ import { DespesaRecorrenteModel } from '../../../features/despesas-recorrentes/m
 @Component({
   selector: 'app-sem-valor-section',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './sem-valor-section.component.html',
   styleUrls: ['./sem-valor-section.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush

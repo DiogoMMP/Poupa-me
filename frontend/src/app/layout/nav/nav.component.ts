@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, inject, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule, Router } from '@angular/router';
 import { MenuService } from '../../services/menu.service';
 import { AuthService, Role } from '../../features/auth/services/auth.service';
@@ -11,7 +11,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-nav',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, IconComponent],
+  imports: [RouterModule, IconComponent],
   templateUrl: './nav.component.html',
   styleUrls: ['./nav.component.css'],
   host: { class: 'layout-nav' }

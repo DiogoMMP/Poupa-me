@@ -5,52 +5,52 @@
       <p class="form-subtitle">Pague o cartão e configure o próximo período.</p>
     </div>
 
-    <div *ngIf="vm.isLoading$ | async" class="loading-state">A carregar...</div>
+    @if (vm.isLoading$ | async) {
+      <div class="loading-state">A carregar...</div>
+    }
 
-    <ng-container *ngIf="!(vm.isLoading$ | async)">
-      <ng-container *ngIf="(vm.cartao$ | async) as cartao">
+    @if (!(vm.isLoading$ | async)) {
+      @if ((vm.cartao$ | async); as cartao) {
         <div class="card-summary">
           <h3>{{ cartao.nome }}</h3>
           <div class="card-summary-details">
             <div class="card-summary-row">
               <span class="text-muted">Valor a Pagar</span>
               <span class="text-large">
-                <ng-container *ngIf="(vm.extrato$ | async) as extrato; else semExtrato">
+                @if ((vm.extrato$ | async); as extrato) {
                   {{ extrato.saldoAtual.valor | number:'1.2-2' }} {{ extrato.saldoAtual.moeda === 'EUR' ? '€' : extrato.saldoAtual.moeda }}
-                </ng-container>
-                <ng-template #semExtrato>—</ng-template>
+                } @else {
+                  —
+                }
               </span>
             </div>
           </div>
         </div>
-
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
           <div class="form-field" formGroupName="periodo">
             <label class="form-label">Próximo Período</label>
             <div class="row-controls">
               <label for="dataInicio" class="form-label">Início: </label>
               <app-date-picker formControlName="dataInicio" placeholder="Selecionar data"></app-date-picker>
-
               <label for="dataFim" class="form-label">Fim: </label>
               <app-date-picker formControlName="dataFim" placeholder="Selecionar data"></app-date-picker>
             </div>
           </div>
-
           <div class="form-actions">
             <button type="submit" [disabled]="form.invalid || (vm.isLoading$ | async)">
               <app-icon name="FloppyDisk" [size]="16"></app-icon>
               <span>Pagar</span>
             </button>
-
             <button type="button" routerLink="/cartoes-credito" class="btn-secondary">Cancelar</button>
           </div>
         </form>
-      </ng-container>
-
-      <div *ngIf="!(vm.cartao$ | async)" class="empty-state">
-        <p>Cartão não encontrado.</p>
-        <button type="button" routerLink="/cartoes-credito">Voltar</button>
-      </div>
-    </ng-container>
+      }
+      @if (!(vm.cartao$ | async)) {
+        <div class="empty-state">
+          <p>Cartão não encontrado.</p>
+          <button type="button" routerLink="/cartoes-credito">Voltar</button>
+        </div>
+      }
+    }
   </div>
 </div>

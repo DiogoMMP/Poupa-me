@@ -2,7 +2,7 @@ import {
   Component, Input, ChangeDetectionStrategy, forwardRef, signal, computed, inject,
   ElementRef, ViewChild, ViewChildren, QueryList, HostListener
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { IconComponent } from '../icon/icon.component';
 import { SelectRegistryService } from '../select/select-registry.service';
@@ -43,7 +43,7 @@ function parseIso(value: string): { year: number; month: number; day: number } |
 @Component({
   selector: 'app-date-picker',
   standalone: true,
-  imports: [CommonModule, IconComponent],
+  imports: [IconComponent],
   templateUrl: './date-picker.component.html',
   styleUrls: ['./date-picker.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

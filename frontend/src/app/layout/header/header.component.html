@@ -7,20 +7,21 @@
 
   <!-- Banco Selector -->
   <div class="banco-selector">
-    <a *ngIf="!isLoading() && sortedBancos().length === 0; else selectField"
-       routerLink="/bancos/criar" class="banco-empty-link">
-      <span>Criar o primeiro banco</span>
-      <app-icon name="Plus" [size]="16"></app-icon>
-    </a>
-
-    <ng-template #selectField>
+    @if (!isLoading() && sortedBancos().length === 0) {
+      <a
+        routerLink="/bancos/criar" class="banco-empty-link">
+        <span>Criar o primeiro banco</span>
+        <app-icon name="Plus" [size]="16"></app-icon>
+      </a>
+    } @else {
       <app-select
         [options]="bancoOptions()"
         [placeholder]="isLoading() ? 'A carregar bancos...' : 'Selecionar Banco'"
         [ngModel]="selectedBancoId()"
         (ngModelChange)="onBancoChange($event)">
       </app-select>
-    </ng-template>
+    }
+
   </div>
 
 </header>

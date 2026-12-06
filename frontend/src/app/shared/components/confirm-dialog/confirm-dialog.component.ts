@@ -1,5 +1,5 @@
 import { Component, HostListener, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ConfirmDialogService } from '../../services/confirm-dialog.service';
 
 /**
@@ -14,7 +14,7 @@ import { ConfirmDialogService } from '../../services/confirm-dialog.service';
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './confirm-dialog.component.html',
   styleUrls: ['./confirm-dialog.component.css']
 })

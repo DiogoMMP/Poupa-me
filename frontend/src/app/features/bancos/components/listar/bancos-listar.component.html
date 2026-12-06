@@ -10,60 +10,64 @@
     </div>
   </div>
 
-  <div *ngIf="vm.isLoading$ | async" class="loading-state">A carregar...</div>
+  @if (vm.isLoading$ | async) {
+    <div class="loading-state">A carregar...</div>
+  }
 
-  <div *ngIf="!(vm.isLoading$ | async)" class="content-container">
-    <ng-container *ngIf="(vm.bancos$ | async) as bancos">
-      <div *ngIf="bancos.length === 0" class="empty-state">
-        <p>Não existem bancos criados.</p>
-      </div>
-
-      <div *ngIf="bancos.length > 0" class="cards-grid">
-        <div *ngFor="let banco of bancos" class="card card--hover">
-          <div class="card-icon-wrapper">
-            <div class="card-icon card-icon--circle">{{ banco.icon }}</div>
+  @if (!(vm.isLoading$ | async)) {
+    <div class="content-container">
+      @if ((vm.bancos$ | async); as bancos) {
+        @if (bancos.length === 0) {
+          <div class="empty-state">
+            <p>Não existem bancos criados.</p>
           </div>
-
-          <div class="card-content">
-            <h3 class="card-title">{{ banco.nome }}</h3>
-
-            <!-- get detalhe (dashboard) if available -->
-            <ng-container *ngIf="vm.getDetalhe(banco.id) as detalhe; else noDetalhe">
-              <p class="card-value">{{ detalhe.totalBanco | number:'1.2-2' }} €</p>
-              <div class="card-details">
-                <small><b>Contas:</b> {{ detalhe.saldoContas | number:'1.2-2' }} €</small>
-                <small><b>Cartões:</b> {{ detalhe.saldoCartoes | number:'1.2-2' }} €</small>
+        }
+        @if (bancos.length > 0) {
+          <div class="cards-grid">
+            @for (banco of bancos; track banco) {
+              <div class="card card--hover">
+                <div class="card-icon-wrapper">
+                  <div class="card-icon card-icon--circle">{{ banco.icon }}</div>
+                </div>
+                <div class="card-content">
+                  <h3 class="card-title">{{ banco.nome }}</h3>
+                  <!-- get detalhe (dashboard) if available -->
+                  @if (vm.getDetalhe(banco.id); as detalhe) {
+                    <p class="card-value">{{ detalhe.totalBanco | number:'1.2-2' }} €</p>
+                    <div class="card-details">
+                      <small><b>Contas:</b> {{ detalhe.saldoContas | number:'1.2-2' }} €</small>
+                      <small><b>Cartões:</b> {{ detalhe.saldoCartoes | number:'1.2-2' }} €</small>
+                    </div>
+                  } @else {
+                    <p class="card-value">-</p>
+                    <div class="card-details">
+                      <small><b>Contas:</b> -</small>
+                      <small><b>Cartões:</b> -</small>
+                    </div>
+                  }
+                </div>
+                <div class="card-actions">
+                  <button [routerLink]="['/bancos/editar', banco.id]" class="btn-action">
+                    <app-icon name="Pencil" [size]="24" class="svg-icon"></app-icon>
+                    <span>Editar</span>
+                  </button>
+                  <!-- Admin-only info and actions placed under the edit button -->
+                  @if (vm.auth.user()?.role === 'Admin') {
+                    <div class="card-details admin-section">
+                      <small><b>Utilizador:</b> {{ vm.formatEntityReference(banco.user) }}</small>
+                    </div>
+                    <button (click)="vm.deleteBanco(banco.id)" class="btn-delete">
+                      <app-icon name="Trash" [size]="24" class="svg-icon"></app-icon>
+                      <span>Eliminar</span>
+                    </button>
+                  }
+                </div>
               </div>
-            </ng-container>
-            <ng-template #noDetalhe>
-              <p class="card-value">-</p>
-              <div class="card-details">
-                <small><b>Contas:</b> -</small>
-                <small><b>Cartões:</b> -</small>
-              </div>
-            </ng-template>
+            }
           </div>
-
-          <div class="card-actions">
-            <button [routerLink]="['/bancos/editar', banco.id]" class="btn-action">
-              <app-icon name="Pencil" [size]="24" class="svg-icon"></app-icon>
-              <span>Editar</span>
-            </button>
-
-            <!-- Admin-only info and actions placed under the edit button -->
-            <ng-container *ngIf="vm.auth.user()?.role === 'Admin'">
-              <div class="card-details admin-section">
-                <small><b>Utilizador:</b> {{ vm.formatEntityReference(banco.user) }}</small>
-              </div>
-              <button (click)="vm.deleteBanco(banco.id)" class="btn-delete">
-                <app-icon name="Trash" [size]="24" class="svg-icon"></app-icon>
-                <span>Eliminar</span>
-              </button>
-            </ng-container>
-          </div>
-        </div>
-      </div>
-    </ng-container>
-  </div>
+        }
+      }
+    </div>
+  }
 
 </div>

@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+
 import { NavigationEnd, Router, RouterModule, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { HeaderComponent } from './header/header.component';
@@ -31,7 +31,7 @@ const BANCO_INDEPENDENT_PREFIXES = ['/bancos', '/categorias', '/utilizadores', '
 @Component({
   selector: 'app-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, HeaderComponent, NavComponent, FooterComponent, RouterOutlet, NotificationsComponent, ConfirmDialogComponent, IconComponent],
+  imports: [RouterModule, HeaderComponent, NavComponent, FooterComponent, RouterOutlet, NotificationsComponent, ConfirmDialogComponent, IconComponent],
   templateUrl: "app-layout.component.html",
   styleUrl: "app-layout.component.css",
   host: { class: 'app-layout' }

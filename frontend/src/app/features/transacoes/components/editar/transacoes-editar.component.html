@@ -5,75 +5,84 @@
       <p class="form-subtitle">Atualize os campos da transação</p>
     </div>
 
-    <div *ngIf="vm.isLoading$ | async" class="loading-state">A carregar...</div>
+    @if (vm.isLoading$ | async) {
+      <div class="loading-state">A carregar...</div>
+    }
 
-    <form *ngIf="!(vm.isLoading$ | async)" [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
-
-      <!-- Data -->
-      <div class="form-field">
-        <label for="data" class="form-label">Data</label>
-        <app-date-picker formControlName="data" placeholder="Selecionar data" [maxDate]="todayIso"></app-date-picker>
-        <div class="field-error" *ngIf="form.get('data')?.touched && form.get('data')?.invalid">Data é obrigatória.</div>
-      </div>
-
-      <!-- Descrição -->
-      <div class="form-field">
-        <label for="descricao" class="form-label">Descrição</label>
-        <input
-          type="text"
-          id="descricao"
-          formControlName="descricao"
-          class="form-input"
-          placeholder="Descrição">
-        <div class="field-error" *ngIf="form.get('descricao')?.touched && form.get('descricao')?.invalid">Descrição é obrigatória.</div>
-      </div>
-
-      <!-- Valor -->
-      <div class="form-field" formGroupName="valor">
-        <label class="form-label">Valor</label>
-        <app-money-input formControlName="valor" placeholder="Valor" [min]="0.01"></app-money-input>
-        <div class="field-error" *ngIf="form.get('valor.valor')?.touched && form.get('valor.valor')?.invalid">Valor inválido (mín 0.01).</div>
-      </div>
-
-      <!-- Categoria -->
-      <div class="form-field">
-        <label class="form-label">Categoria</label>
-        <app-select formControlName="categoriaId" placeholder="Selecione uma categoria"
-          [options]="(vm.categorias$ | async | toSelectOptions)"></app-select>
-        <div class="field-error" *ngIf="form.get('categoriaId')?.touched && form.get('categoriaId')?.invalid">Categoria é obrigatória.</div>
-      </div>
-
-      <!-- Conta / Cartão selection (one will be prefilled by the loaded transaction) -->
-      <ng-container *ngIf="vm.transacao$ | async as transacao">
-        <div class="form-field" *ngIf="transacao && transacao.tipo !== 'Crédito' && transacao.tipo !== 'Reembolso'">
-          <label class="form-label">Conta</label>
-          <app-select formControlName="contaId"
-            [options]="(vm.contas$ | async | toSelectOptions:true:'Nenhuma / Selecionar conta')"></app-select>
+    @if (!(vm.isLoading$ | async)) {
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
+        <!-- Data -->
+        <div class="form-field">
+          <label for="data" class="form-label">Data</label>
+          <app-date-picker formControlName="data" placeholder="Selecionar data" [maxDate]="todayIso"></app-date-picker>
+          @if (form.get('data')?.touched && form.get('data')?.invalid) {
+            <div class="field-error">Data é obrigatória.</div>
+          }
         </div>
-
-        <div class="form-field" *ngIf="transacao && (transacao.tipo === 'Crédito' || transacao.tipo === 'Reembolso')">
-          <label class="form-label">Cartão</label>
-          <app-select formControlName="cartaoCreditoId"
-            [options]="(vm.cartoes$ | async | toSelectOptions:true:'Nenhum / Selecionar cartão')"></app-select>
-        </div>
-
-        <div class="form-field" *ngIf="transacao && (transacao.tipo === 'Crédito' || transacao.tipo === 'Reembolso')">
-          <label class="form-label">Estado</label>
-          <app-select formControlName="status" [options]="statusOptions"></app-select>
-        </div>
-      </ng-container>
-
-      <div class="form-actions">
-        <button type="submit" [disabled]="form.invalid || (vm.isLoading$ | async)">
-          <app-icon name="FloppyDisk" [size]="16"></app-icon>
-          Guardar
-        </button>
-
-        <button type="button" routerLink="/transacoes" class="btn-secondary">
-          Cancelar
-        </button>
-      </div>
-    </form>
+        <!-- Descrição -->
+        <div class="form-field">
+          <label for="descricao" class="form-label">Descrição</label>
+          <input
+            type="text"
+            id="descricao"
+            formControlName="descricao"
+            class="form-input"
+            placeholder="Descrição">
+            @if (form.get('descricao')?.touched && form.get('descricao')?.invalid) {
+              <div class="field-error">Descrição é obrigatória.</div>
+            }
+          </div>
+          <!-- Valor -->
+          <div class="form-field" formGroupName="valor">
+            <label class="form-label">Valor</label>
+            <app-money-input formControlName="valor" placeholder="Valor" [min]="0.01"></app-money-input>
+            @if (form.get('valor.valor')?.touched && form.get('valor.valor')?.invalid) {
+              <div class="field-error">Valor inválido (mín 0.01).</div>
+            }
+          </div>
+          <!-- Categoria -->
+          <div class="form-field">
+            <label class="form-label">Categoria</label>
+            <app-select formControlName="categoriaId" placeholder="Selecione uma categoria"
+            [options]="(vm.categorias$ | async | toSelectOptions)"></app-select>
+            @if (form.get('categoriaId')?.touched && form.get('categoriaId')?.invalid) {
+              <div class="field-error">Categoria é obrigatória.</div>
+            }
+          </div>
+          <!-- Conta / Cartão selection (one will be prefilled by the loaded transaction) -->
+          @if (vm.transacao$ | async; as transacao) {
+            @if (transacao && transacao.tipo !== 'Crédito' && transacao.tipo !== 'Reembolso') {
+              <div class="form-field">
+                <label class="form-label">Conta</label>
+                <app-select formControlName="contaId"
+                [options]="(vm.contas$ | async | toSelectOptions:true:'Nenhuma / Selecionar conta')"></app-select>
+              </div>
+            }
+            @if (transacao && (transacao.tipo === 'Crédito' || transacao.tipo === 'Reembolso')) {
+              <div class="form-field">
+                <label class="form-label">Cartão</label>
+                <app-select formControlName="cartaoCreditoId"
+                [options]="(vm.cartoes$ | async | toSelectOptions:true:'Nenhum / Selecionar cartão')"></app-select>
+              </div>
+            }
+            @if (transacao && (transacao.tipo === 'Crédito' || transacao.tipo === 'Reembolso')) {
+              <div class="form-field">
+                <label class="form-label">Estado</label>
+                <app-select formControlName="status" [options]="statusOptions"></app-select>
+              </div>
+            }
+          }
+          <div class="form-actions">
+            <button type="submit" [disabled]="form.invalid || (vm.isLoading$ | async)">
+              <app-icon name="FloppyDisk" [size]="16"></app-icon>
+              Guardar
+            </button>
+            <button type="button" routerLink="/transacoes" class="btn-secondary">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      }
+    </div>
   </div>
-</div>
 

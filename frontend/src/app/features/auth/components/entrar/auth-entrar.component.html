@@ -20,47 +20,57 @@
             class="form-input"
             placeholder="seu@email.com"
             [class.invalid]="form.get('email')?.invalid && form.get('email')?.touched"
-          />
-          <span class="error-hint" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
-            Email inválido
-          </span>
+            />
+            @if (form.get('email')?.invalid && form.get('email')?.touched) {
+              <span class="error-hint">
+                Email inválido
+              </span>
+            }
+          </div>
+
+          <!-- Password field -->
+          <div class="form-group">
+            <label for="passwordInput">Password</label>
+            <input
+              type="password"
+              id="passwordInput"
+              formControlName="password"
+              class="form-input"
+              placeholder="••••••••"
+              [class.invalid]="form.get('password')?.invalid && form.get('password')?.touched"
+              />
+              @if (form.get('password')?.invalid && form.get('password')?.touched) {
+                <span class="error-hint">
+                  Mínimo 6 caracteres
+                </span>
+              }
+            </div>
+
+            <!-- Error message -->
+            @if (vm.error()) {
+              <div class="error" role="alert">{{ vm.error() }}</div>
+            }
+
+            <!-- Submit button -->
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="vm.loading() || form.invalid"
+              >
+              @if (!vm.loading()) {
+                <span>Entrar</span>
+              }
+              @if (vm.loading()) {
+                <span>A autenticar...</span>
+              }
+            </button>
+
+            <p class="auth-switch">Não tem conta? <a routerLink="/registar">Registar</a></p>
+
+          </form>
+
+          <small class="auth-foot">© {{ year }} Diogo Pereira. Todos os direitos reservados.</small>
         </div>
 
-        <!-- Password field -->
-        <div class="form-group">
-          <label for="passwordInput">Password</label>
-          <input
-            type="password"
-            id="passwordInput"
-            formControlName="password"
-            class="form-input"
-            placeholder="••••••••"
-            [class.invalid]="form.get('password')?.invalid && form.get('password')?.touched"
-          />
-          <span class="error-hint" *ngIf="form.get('password')?.invalid && form.get('password')?.touched">
-            Mínimo 6 caracteres
-          </span>
-        </div>
-
-        <!-- Error message -->
-        <div *ngIf="vm.error()" class="error" role="alert">{{ vm.error() }}</div>
-
-        <!-- Submit button -->
-        <button
-          type="submit"
-          class="btn-primary"
-          [disabled]="vm.loading() || form.invalid"
-        >
-          <span *ngIf="!vm.loading()">Entrar</span>
-          <span *ngIf="vm.loading()">A autenticar...</span>
-        </button>
-
-        <p class="auth-switch">Não tem conta? <a routerLink="/registar">Registar</a></p>
-
-      </form>
-
-      <small class="auth-foot">© {{ year }} Diogo Pereira. Todos os direitos reservados.</small>
-    </div>
-
-  </div>
-</section>
+      </div>
+    </section>

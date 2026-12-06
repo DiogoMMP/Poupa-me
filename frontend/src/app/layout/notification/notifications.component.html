@@ -1,7 +1,9 @@
 <div class="notifications-container" aria-live="polite">
-  <div *ngFor="let n of svc.notifications()" class="notification" [attr.data-type]="n.type">
-    <div class="message">{{ n.message }}</div>
-    <button class="close" (click)="svc.dismiss(n.id)">×</button>
-  </div>
+  @for (n of svc.notifications(); track n) {
+    <div class="notification" [attr.data-type]="n.type">
+      <div class="message">{{ n.message }}</div>
+      <button class="close" (click)="svc.dismiss(n.id)">×</button>
+    </div>
+  }
 </div>
 

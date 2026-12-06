@@ -8,10 +8,12 @@
     </div>
   </div>
 
-  <div class="loading-state" *ngIf="vm.isLoading$ | async">A carregar...</div>
+  @if (vm.isLoading$ | async) {
+    <div class="loading-state">A carregar...</div>
+  }
 
   <div class="transacoes-layout"
-       [class.transacoes-layout--single]="!(vm.cartoes$ | async)?.length">
+    [class.transacoes-layout--single]="!(vm.cartoes$ | async)?.length">
 
     <!-- ══════════ LEFT COLUMN - ACCOUNTS ══════════ -->
     <div class="transacoes-column">
@@ -19,54 +21,59 @@
       <div class="section-header">
         <h3 class="section-title">Transações de Contas</h3>
         <button class="filter-toggle-btn"
-                (click)="showContaFilters = !showContaFilters"
-                [class.active]="showContaFilters">
+          (click)="showContaFilters = !showContaFilters"
+          [class.active]="showContaFilters">
           <app-icon name="Filter" [size]="16"></app-icon>
           Filtros
-          <span class="filter-badge" *ngIf="hasActiveContaFilters()">●</span>
+          @if (hasActiveContaFilters()) {
+            <span class="filter-badge">●</span>
+          }
         </button>
       </div>
 
       <!-- Account Filters -->
-      <div class="filter-panel" *ngIf="showContaFilters">
-        <div class="filter-row">
-          <div class="filter-field">
-            <label class="filter-label">Conta</label>
-            <app-select [(ngModel)]="contaFilterForm.contaId"
+      @if (showContaFilters) {
+        <div class="filter-panel">
+          <div class="filter-row">
+            <div class="filter-field">
+              <label class="filter-label">Conta</label>
+              <app-select [(ngModel)]="contaFilterForm.contaId"
               [options]="(vm.contas$ | async | toSelectOptions:false:'Todas')"></app-select>
-          </div>
-          <div class="filter-field">
-            <label class="filter-label">Categoria</label>
-            <app-select [(ngModel)]="contaFilterForm.categoriaId"
+            </div>
+            <div class="filter-field">
+              <label class="filter-label">Categoria</label>
+              <app-select [(ngModel)]="contaFilterForm.categoriaId"
               [options]="(vm.categorias$ | async | toSelectOptions:true:'Todas')"></app-select>
-          </div>
-          <div class="filter-field">
-            <label class="filter-label">Período</label>
-            <app-select [(ngModel)]="contaFilterForm.period"
+            </div>
+            <div class="filter-field">
+              <label class="filter-label">Período</label>
+              <app-select [(ngModel)]="contaFilterForm.period"
               [options]="(vm.PERIODS | toSelectOptions:true:'Qualquer período')"></app-select>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <button class="btn-secondary" (click)="clearContaFilters()">Limpar</button>
+            <button (click)="applyContaFilters()">Aplicar</button>
           </div>
         </div>
-        <div class="filter-actions">
-          <button class="btn-secondary" (click)="clearContaFilters()">Limpar</button>
-          <button (click)="applyContaFilters()">Aplicar</button>
-        </div>
-      </div>
+      }
 
       <!-- Paged list -->
-      <ng-container *ngIf="vm.contaPage$ | async as pg">
-        <div class="empty-state" *ngIf="pg.totalItems === 0">Sem transações de contas.</div>
-
+      @if (vm.contaPage$ | async; as pg) {
+        @if (pg.totalItems === 0) {
+          <div class="empty-state">Sem transações de contas.</div>
+        }
         <div class="transacoes-list">
-          <app-transacao-item
-            *ngFor="let t of pg.items"
-            [transacao]="t"
-            [showActions]="true"
-            [showStatus]="false"
-            editRoutePrefix="/transacoes/editar"
-            (deleted)="onDelete($event)"
-          ></app-transacao-item>
+          @for (t of pg.items; track t) {
+            <app-transacao-item
+              [transacao]="t"
+              [showActions]="true"
+              [showStatus]="false"
+              editRoutePrefix="/transacoes/editar"
+              (deleted)="onDelete($event)"
+            ></app-transacao-item>
+          }
         </div>
-
         <!-- Accounts Pagination -->
         <app-pagination
           [currentPage]="pg.page"
@@ -77,79 +84,83 @@
           (pageChanged)="onContaPageChange($event)"
           (pageSizeChanged)="vm.setContaPageSize($event)"
         ></app-pagination>
-      </ng-container>
+      }
     </div>
 
     <!-- ══════════ RIGHT COLUMN - CARDS ══════════ -->
-    <div class="transacoes-column" *ngIf="(vm.cartoes$ | async)?.length">
-
-      <div class="section-header">
-        <h3 class="section-title">Transações de Cartões</h3>
-        <button class="filter-toggle-btn"
-                (click)="showCartaoFilters = !showCartaoFilters"
-                [class.active]="showCartaoFilters">
-          <app-icon name="Filter" [size]="16"></app-icon>
-          Filtros
-          <span class="filter-badge" *ngIf="hasActiveCartaoFilters()">●</span>
-        </button>
+    @if ((vm.cartoes$ | async)?.length) {
+      <div class="transacoes-column">
+        <div class="section-header">
+          <h3 class="section-title">Transações de Cartões</h3>
+          <button class="filter-toggle-btn"
+            (click)="showCartaoFilters = !showCartaoFilters"
+            [class.active]="showCartaoFilters">
+            <app-icon name="Filter" [size]="16"></app-icon>
+            Filtros
+            @if (hasActiveCartaoFilters()) {
+              <span class="filter-badge">●</span>
+            }
+          </button>
+        </div>
+        <!-- Card Filters -->
+        @if (showCartaoFilters) {
+          <div class="filter-panel">
+            <div class="filter-row">
+              <div class="filter-field">
+                <label class="filter-label">Cartão</label>
+                <app-select [(ngModel)]="cartaoFilterForm.cartaoId"
+                [options]="(vm.cartoes$ | async | toSelectOptions:false:'Todos')"></app-select>
+              </div>
+              <div class="filter-field">
+                <label class="filter-label">Categoria</label>
+                <app-select [(ngModel)]="cartaoFilterForm.categoriaId"
+                [options]="(vm.categorias$ | async | toSelectOptions:true:'Todas')"></app-select>
+              </div>
+              <div class="filter-field">
+                <label class="filter-label">Estado</label>
+                <app-select [(ngModel)]="cartaoFilterForm.status"
+                [options]="(vm.STATUSES | toSelectOptions:true:'Todos')"></app-select>
+              </div>
+              <div class="filter-field">
+                <label class="filter-label">Período</label>
+                <app-select [(ngModel)]="cartaoFilterForm.period"
+                [options]="(vm.PERIODS | toSelectOptions:true:'Qualquer período')"></app-select>
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button class="btn-secondary" (click)="clearCartaoFilters()">Limpar</button>
+              <button (click)="applyCartaoFilters()">Aplicar</button>
+            </div>
+          </div>
+        }
+        <!-- Paged list -->
+        @if (vm.cartaoPage$ | async; as pg) {
+          @if (pg.totalItems === 0) {
+            <div class="empty-state">Sem transações de cartões.</div>
+          }
+          <div class="transacoes-list">
+            @for (t of pg.items; track t) {
+              <app-transacao-item
+                [transacao]="t"
+                [showActions]="true"
+                editRoutePrefix="/transacoes/editar"
+                (deleted)="onDelete($event)"
+              ></app-transacao-item>
+            }
+          </div>
+          <!-- Paginação Cartões -->
+          <app-pagination
+            [currentPage]="pg.page"
+            [totalItems]="pg.totalItems"
+            [totalPages]="pg.totalPages"
+            [pageSize]="pg.pageSize"
+            [pageSizeOptions]="vm.PAGE_SIZE_OPTIONS"
+            (pageChanged)="onCartaoPageChange($event)"
+            (pageSizeChanged)="vm.setCartaoPageSize($event)"
+          ></app-pagination>
+        }
       </div>
-
-      <!-- Card Filters -->
-      <div class="filter-panel" *ngIf="showCartaoFilters">
-        <div class="filter-row">
-          <div class="filter-field">
-            <label class="filter-label">Cartão</label>
-            <app-select [(ngModel)]="cartaoFilterForm.cartaoId"
-              [options]="(vm.cartoes$ | async | toSelectOptions:false:'Todos')"></app-select>
-          </div>
-          <div class="filter-field">
-            <label class="filter-label">Categoria</label>
-            <app-select [(ngModel)]="cartaoFilterForm.categoriaId"
-              [options]="(vm.categorias$ | async | toSelectOptions:true:'Todas')"></app-select>
-          </div>
-          <div class="filter-field">
-            <label class="filter-label">Estado</label>
-            <app-select [(ngModel)]="cartaoFilterForm.status"
-              [options]="(vm.STATUSES | toSelectOptions:true:'Todos')"></app-select>
-          </div>
-          <div class="filter-field">
-            <label class="filter-label">Período</label>
-            <app-select [(ngModel)]="cartaoFilterForm.period"
-              [options]="(vm.PERIODS | toSelectOptions:true:'Qualquer período')"></app-select>
-          </div>
-        </div>
-        <div class="filter-actions">
-          <button class="btn-secondary" (click)="clearCartaoFilters()">Limpar</button>
-          <button (click)="applyCartaoFilters()">Aplicar</button>
-        </div>
-      </div>
-
-      <!-- Paged list -->
-      <ng-container *ngIf="vm.cartaoPage$ | async as pg">
-        <div class="empty-state" *ngIf="pg.totalItems === 0">Sem transações de cartões.</div>
-
-        <div class="transacoes-list">
-          <app-transacao-item
-            *ngFor="let t of pg.items"
-            [transacao]="t"
-            [showActions]="true"
-            editRoutePrefix="/transacoes/editar"
-            (deleted)="onDelete($event)"
-          ></app-transacao-item>
-        </div>
-
-        <!-- Paginação Cartões -->
-        <app-pagination
-          [currentPage]="pg.page"
-          [totalItems]="pg.totalItems"
-          [totalPages]="pg.totalPages"
-          [pageSize]="pg.pageSize"
-          [pageSizeOptions]="vm.PAGE_SIZE_OPTIONS"
-          (pageChanged)="onCartaoPageChange($event)"
-          (pageSizeChanged)="vm.setCartaoPageSize($event)"
-        ></app-pagination>
-      </ng-container>
-    </div>
+    }
 
   </div>
 </section>

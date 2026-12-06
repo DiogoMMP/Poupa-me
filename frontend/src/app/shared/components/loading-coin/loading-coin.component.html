@@ -18,5 +18,7 @@
     <line class="loading-ray" style="animation-delay: 750ms"  x1="6" y1="12" x2="3" y2="12"/>
     <line class="loading-ray" style="animation-delay: 875ms"  x1="5.63672" y1="5.63672" x2="7.75977" y2="7.75977"/>
   </svg>
-  <p *ngIf="message" class="loading-message">{{ message }}</p>
+  @if (message) {
+    <p class="loading-message">{{ message }}</p>
+  }
 </div>

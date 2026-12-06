@@ -5,88 +5,96 @@
       <p class="form-subtitle">Atualize as informações do banco</p>
     </div>
 
-    <div *ngIf="vm.isLoading$ | async" class="loading-state">A carregar...</div>
+    @if (vm.isLoading$ | async) {
+      <div class="loading-state">A carregar...</div>
+    }
 
-    <form *ngIf="!(vm.isLoading$ | async)" [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
-      <div class="form-field">
-        <label for="nome" class="form-label">Nome</label>
-        <input
-          type="text"
-          id="nome"
-          formControlName="nome"
-          class="form-input"
-          placeholder="Ex: Santander">
-      </div>
-
-      <div class="form-field">
-        <label for="icon" class="form-label">Ícone</label>
-        <div class="emoji-input-group">
+    @if (!(vm.isLoading$ | async)) {
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
+        <div class="form-field">
+          <label for="nome" class="form-label">Nome</label>
           <input
             type="text"
-            id="icon"
-            formControlName="icon"
+            id="nome"
+            formControlName="nome"
             class="form-input"
-            placeholder="Emoji do banco"
-            readonly>
-          <button type="button" class="emoji-btn" (click)="toggleEmojiPicker()" title="Escolher emoji">
-            <span class="emoji-btn-icon">{{ form.get('icon')?.value || '😀' }}</span>
-          </button>
-        </div>
-
-        <!-- Picmo Emoji Picker Modal -->
-        <div *ngIf="showEmojiPicker" class="emoji-modal-backdrop" (click)="closeEmojiPicker()">
-          <div class="emoji-modal" (click)="$event.stopPropagation()">
-            <div class="emoji-modal-header">
-              <h3 class="emoji-modal-title">Escolha um Emoji</h3>
-              <button type="button" class="emoji-modal-close" (click)="closeEmojiPicker()">✕</button>
-            </div>
-            <div class="emoji-modal-body">
-              <div #emojiPickerContainer class="picmo-container"></div>
-            </div>
+            placeholder="Ex: Santander">
           </div>
-        </div>
-      </div>
-
-      <!-- Selection lists for contas and cartoes -->
-      <div class="form-field">
-        <label class="form-label">Selecionar Contas</label>
-        <div class="selection-list">
-          <div *ngIf="vm.contas$ | async as contas">
-            <div *ngFor="let conta of contas" class="selection-row">
-              <label>
-                <input type="checkbox" [checked]="isSelected(conta.id)" (change)="toggleSelection(conta.id)" />
-                <span class="selection-label">{{ conta.icon }} {{ conta.nome }}</span>
-              </label>
+          <div class="form-field">
+            <label for="icon" class="form-label">Ícone</label>
+            <div class="emoji-input-group">
+              <input
+                type="text"
+                id="icon"
+                formControlName="icon"
+                class="form-input"
+                placeholder="Emoji do banco"
+                readonly>
+                <button type="button" class="emoji-btn" (click)="toggleEmojiPicker()" title="Escolher emoji">
+                  <span class="emoji-btn-icon">{{ form.get('icon')?.value || '😀' }}</span>
+                </button>
+              </div>
+              <!-- Picmo Emoji Picker Modal -->
+              @if (showEmojiPicker) {
+                <div class="emoji-modal-backdrop" (click)="closeEmojiPicker()">
+                  <div class="emoji-modal" (click)="$event.stopPropagation()">
+                    <div class="emoji-modal-header">
+                      <h3 class="emoji-modal-title">Escolha um Emoji</h3>
+                      <button type="button" class="emoji-modal-close" (click)="closeEmojiPicker()">✕</button>
+                    </div>
+                    <div class="emoji-modal-body">
+                      <div #emojiPickerContainer class="picmo-container"></div>
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="form-field">
-        <label class="form-label">Selecionar Cartões</label>
-        <div class="selection-list">
-          <div *ngIf="vm.cartoes$ | async as cartoes">
-            <div *ngFor="let cartao of cartoes" class="selection-row">
-              <label>
-                <input type="checkbox" [checked]="isSelected(cartao.id)" (change)="toggleSelection(cartao.id)" />
-                <span class="selection-label">{{ cartao.icon }} {{ cartao.nome }}</span>
-              </label>
+            <!-- Selection lists for contas and cartoes -->
+            <div class="form-field">
+              <label class="form-label">Selecionar Contas</label>
+              <div class="selection-list">
+                @if (vm.contas$ | async; as contas) {
+                  <div>
+                    @for (conta of contas; track conta) {
+                      <div class="selection-row">
+                        <label>
+                          <input type="checkbox" [checked]="isSelected(conta.id)" (change)="toggleSelection(conta.id)" />
+                          <span class="selection-label">{{ conta.icon }} {{ conta.nome }}</span>
+                        </label>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
             </div>
-          </div>
-        </div>
+            <div class="form-field">
+              <label class="form-label">Selecionar Cartões</label>
+              <div class="selection-list">
+                @if (vm.cartoes$ | async; as cartoes) {
+                  <div>
+                    @for (cartao of cartoes; track cartao) {
+                      <div class="selection-row">
+                        <label>
+                          <input type="checkbox" [checked]="isSelected(cartao.id)" (change)="toggleSelection(cartao.id)" />
+                          <span class="selection-label">{{ cartao.icon }} {{ cartao.nome }}</span>
+                        </label>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" [disabled]="form.invalid || (vm.isLoading$ | async)">
+                <app-icon name="FloppyDisk" [size]="16"></app-icon>
+                <span>Guardar</span>
+              </button>
+              <button type="button" routerLink="/bancos" class="btn-secondary">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        }
       </div>
-
-      <div class="form-actions">
-        <button type="submit" [disabled]="form.invalid || (vm.isLoading$ | async)">
-          <app-icon name="FloppyDisk" [size]="16"></app-icon>
-          <span>Guardar</span>
-        </button>
-
-        <button type="button" routerLink="/bancos" class="btn-secondary">
-          Cancelar
-        </button>
-      </div>
-    </form>
-  </div>
-</div>
+    </div>
 

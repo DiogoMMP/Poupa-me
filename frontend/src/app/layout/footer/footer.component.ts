@@ -1,5 +1,5 @@
 import {Component, ChangeDetectionStrategy, inject} from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import {Router, RouterModule} from '@angular/router';
 import {AuthService} from '../../features/auth/services/auth.service';
 import {NotificationService} from '../../services/notification.service';
@@ -11,7 +11,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 @Component({
   selector: 'app-footer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, IconComponent],
+  imports: [RouterModule, IconComponent],
   templateUrl: 'footer.component.html',
   styleUrls: ['footer.component.css'],
   host: { class: 'layout-footer' }
