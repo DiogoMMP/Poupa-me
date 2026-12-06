@@ -17,7 +17,7 @@ export interface IMetricasSugestaoDTO {
     /** First day counted (AAAA-MM-DD): day 1 of the month 11 months before the current one. */
     desde: string;
     total: IContagemSugestaoDTO;
-    /** Always the 3 origens, in the order historico, modelo, llm. */
+    /** Always the 3 origens, in the order historico, semelhante, llm. */
     porOrigem: Array<{ origem: OrigemSugestaoType } & IContagemSugestaoDTO>;
     /** Always the 12 months, from the oldest to the current one. */
     porMes: Array<{ ano: number; mes: number } & IContagemSugestaoDTO>;

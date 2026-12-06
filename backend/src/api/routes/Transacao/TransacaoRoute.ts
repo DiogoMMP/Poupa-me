@@ -87,10 +87,10 @@ const route = Router();
  *           type: string
  *         categoriaSugeridaId:
  *           type: string
- *           description: Categoria que a sugestão automática propôs (opcional, para métricas e treino; enviada junto com origemSugestao, senão é ignorada)
+ *           description: Categoria que a sugestão automática propôs (opcional, para métricas; enviada junto com origemSugestao, senão é ignorada)
  *         origemSugestao:
  *           type: string
- *           enum: [historico, modelo, llm]
+ *           enum: [historico, semelhante, llm]
  *           description: Camada que fez a sugestão (opcional, vai junto com categoriaSugeridaId)
  *         contaId:
  *           type: string
@@ -121,10 +121,10 @@ const route = Router();
  *           type: string
  *         categoriaSugeridaId:
  *           type: string
- *           description: Categoria que a sugestão automática propôs (opcional, para métricas e treino; enviada junto com origemSugestao, senão é ignorada)
+ *           description: Categoria que a sugestão automática propôs (opcional, para métricas; enviada junto com origemSugestao, senão é ignorada)
  *         origemSugestao:
  *           type: string
- *           enum: [historico, modelo, llm]
+ *           enum: [historico, semelhante, llm]
  *           description: Camada que fez a sugestão (opcional, vai junto com categoriaSugeridaId)
  *         cartaoCreditoId:
  *           type: string
@@ -154,10 +154,10 @@ const route = Router();
  *           type: string
  *         categoriaSugeridaId:
  *           type: string
- *           description: Categoria que a sugestão automática propôs (opcional, para métricas e treino; enviada junto com origemSugestao, senão é ignorada)
+ *           description: Categoria que a sugestão automática propôs (opcional, para métricas; enviada junto com origemSugestao, senão é ignorada)
  *         origemSugestao:
  *           type: string
- *           enum: [historico, modelo, llm]
+ *           enum: [historico, semelhante, llm]
  *           description: Camada que fez a sugestão (opcional, vai junto com categoriaSugeridaId)
  *         cartaoCreditoId:
  *           type: string

@@ -24,6 +24,11 @@ import { Status } from '../../domain/Transacao/ValueObjects/Status.js';
 import { OrigemSugestao } from '../../domain/Transacao/ValueObjects/OrigemSugestao.js';
 import type { Categoria } from '../../domain/Categoria/Entities/Categoria.js';
 
+/** A client value as it goes into a log line: JSON-encoded (no raw newlines) and cut to 60 characters. */
+function paraLog(valor: string): string {
+    return JSON.stringify(valor.slice(0, 60));
+}
+
 /**
  * Core service for Transacao: handles creation (Entrada, Saída, Crédito, Reembolso),
  * update, delete, findById and balance impact helpers.
@@ -43,8 +48,9 @@ export default class TransacaoService implements ITransacaoService {
 
     /**
      * Resolves the sugestão de categoria sent with a new movimento (categoriaSugeridaId + origemSugestao). It is only
-     * metric data: when one of the two is missing, the origem is invalid or the categoria does not exist, the
-     * sugestão is ignored and the movimento is created without it.
+     * metric data: when one of the two is missing or not a string, the origem is invalid, the categoria does not exist,
+     * has a papel (never suggested) or cannot be read, the sugestão is ignored and the movimento is created without it.
+     * Client values are logged JSON-encoded and cut, so they cannot forge log lines.
      */
     private async resolverSugestao(
         inputDTO: Pick<ITransacaoInputDTO, 'categoriaSugeridaId' | 'origemSugestao'>
@@ -55,16 +61,30 @@ export default class TransacaoService implements ITransacaoService {
             this.logger.info('TransacaoService: sugestão ignorada (categoriaSugeridaId e origemSugestao vêm juntos)');
             return {};
         }
-
-        const origemResult = OrigemSugestao.create(origemSugestao);
-        if (origemResult.isFailure) {
-            this.logger.info('TransacaoService: sugestão ignorada (origem inválida: %s)', origemSugestao);
+        if (typeof categoriaSugeridaId !== 'string' || typeof origemSugestao !== 'string') {
+            this.logger.info('TransacaoService: sugestão ignorada (categoriaSugeridaId e origemSugestao têm de ser texto)');
             return {};
         }
 
-        const categoriaSugerida = await this.categoriaRepo.findActiveById(categoriaSugeridaId);
+        const origemResult = OrigemSugestao.create(origemSugestao);
+        if (origemResult.isFailure) {
+            this.logger.info('TransacaoService: sugestão ignorada (origem inválida: %s)', paraLog(origemSugestao));
+            return {};
+        }
+
+        let categoriaSugerida: Categoria | null;
+        try {
+            categoriaSugerida = await this.categoriaRepo.findActiveById(categoriaSugeridaId);
+        } catch (e) {
+            this.logger.error('TransacaoService: sugestão ignorada (erro ao ler a categoria sugerida): %o', e);
+            return {};
+        }
         if (!categoriaSugerida) {
-            this.logger.info('TransacaoService: sugestão ignorada (categoria sugerida não encontrada: %s)', categoriaSugeridaId);
+            this.logger.info('TransacaoService: sugestão ignorada (categoria sugerida não encontrada: %s)', paraLog(categoriaSugeridaId));
+            return {};
+        }
+        if (categoriaSugerida.papel) {
+            this.logger.info('TransacaoService: sugestão ignorada (categoria com papel: %s)', paraLog(categoriaSugeridaId));
             return {};
         }
 

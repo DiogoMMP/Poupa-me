@@ -4,7 +4,7 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * Sugestão de categoria na transação (F0009 / issue #53).
  *
  * - transacao ganha categoria_sugerida_id (FK opcional para categoria, ON DELETE SET NULL) e origem_sugestao
- *   ('historico' | 'modelo' | 'llm'): a categoria que a sugestão automática propôs e a camada que a propôs.
+ *   ('historico' | 'semelhante' | 'llm'): a categoria que a sugestão automática propôs e a camada que a propôs.
  * - As transações existentes ficam com as duas colunas a NULL.
  */
 export class SugestaoCategoriaTransacao1796000000000 implements MigrationInterface {
