@@ -227,7 +227,7 @@
 
     <ng-container *ngIf="!(isLoadingMetricas$ | async) && (metricasSugestao$ | async) as metricas">
       <div *ngIf="metricas.total.sugestoes === 0" class="empty-state">
-        Ainda não há transações criadas com sugestão automática.
+        Não há transações com sugestão automática nos últimos 12 meses.
       </div>
 
       <ng-container *ngIf="metricas.total.sugestoes > 0">
@@ -276,6 +276,10 @@
               [yScaleMax]="100"
               xAxisLabel="Mês"
               yAxisLabel="Taxa de acerto (%)">
+              <ng-template #tooltipTemplate let-model="model">
+                <span class="tooltip-label">{{ model.name }}</span>
+                <span class="tooltip-val">{{ model.extra?.detalhe }}</span>
+              </ng-template>
             </ngx-charts-bar-vertical>
           </div>
         </div>

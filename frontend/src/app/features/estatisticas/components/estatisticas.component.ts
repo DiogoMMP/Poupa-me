@@ -160,11 +160,19 @@ export class EstatisticasComponent implements OnInit {
     llm: 'LLM'
   };
 
-  /** Taxa de acerto por mês, em %, com os meses sem sugestões a 0 (eixo X "Mmm AA"). */
+  /**
+   * Taxa de acerto por mês, em %, com os meses sem sugestões a 0 (eixo X "Mmm AA"). O tooltip distingue um mês sem
+   * sugestões ("Sem sugestões") de um mês com 0% de acerto ("0% (0 de 3)").
+   */
   metricasChartData$ = this.metricasSugestao$.pipe(
     map(metricas => metricas?.porMes.map(m => ({
       name: `${MESES_CURTOS[m.mes - 1]} ${String(m.ano % 100).padStart(2, '0')}`,
-      value: m.taxaAcerto === null ? 0 : Math.round(m.taxaAcerto * 100)
+      value: m.taxaAcerto === null ? 0 : Math.round(m.taxaAcerto * 100),
+      extra: {
+        detalhe: m.taxaAcerto === null
+          ? 'Sem sugestões'
+          : `${Math.round(m.taxaAcerto * 100)}% (${m.aceites} de ${m.sugestoes})`
+      }
     })) ?? [])
   );
 
