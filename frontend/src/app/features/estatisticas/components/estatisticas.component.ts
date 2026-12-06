@@ -28,7 +28,7 @@ export interface LinhaLegenda {
 /** Meses abreviados do eixo X do gráfico da taxa de acerto da sugestão. */
 const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-const FORMATO_EURO =new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const FORMATO_EURO = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Escapa texto para o HTML do tooltip do ngx-charts (os nomes das categorias são escritos pelo utilizador). */
 function escaparHtml(texto: string): string {

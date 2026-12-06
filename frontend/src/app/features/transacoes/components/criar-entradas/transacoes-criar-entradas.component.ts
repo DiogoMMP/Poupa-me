@@ -1,10 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { TransacoesCriarEntradasViewModel } from './transacoes-criar-entradas.view-model';
 import { IaCategorizacaoService } from '../../../ia-categorizacao/ia-categorizacao.service';
-import { SugestaoGuardada } from '../../../ia-categorizacao/dto/ia-categorizacao.dto';
+import { SugestaoNoForm } from '../../../ia-categorizacao/sugestao-no-form';
 
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { SelectComponent } from '../../../../shared/components/select/select.component';
@@ -26,8 +26,8 @@ export class TransacoesCriarEntradasComponent {
   private iaCategorizacaoService = inject(IaCategorizacaoService);
 
   form: FormGroup;
-  /** Última sugestão de categoria, enviada no submit para registar a categoria sugerida e a sua origem. */
-  private sugestao: SugestaoGuardada | null = null;
+  /** Sugestão de categoria do form, enviada no submit para registar a categoria sugerida e a sua origem. */
+  private sugestao: SugestaoNoForm;
   readonly todayIso = getTodayIso();
 
   constructor() {
@@ -41,28 +41,16 @@ export class TransacoesCriarEntradasComponent {
       categoriaId: ['', Validators.required],
       contaId: ['', Validators.required],
     });
+    this.sugestao = new SugestaoNoForm(this.iaCategorizacaoService, this.form, 'Entrada', inject(DestroyRef));
   }
 
   onDescricaoBlur() {
-    const descricao = this.form.get('descricao')?.value;
-    if (descricao) {
-      this.iaCategorizacaoService.sugerir(descricao, 'Entrada').subscribe({
-        next: sugestao => {
-          if (sugestao?.categoria?.id) {
-            this.form.get('categoriaId')?.setValue(sugestao.categoria.id);
-            this.sugestao = { categoriaSugeridaId: sugestao.categoria.id, origemSugestao: sugestao.origem };
-          } else {
-            this.sugestao = null;
-          }
-        },
-        error: () => { this.sugestao = null; }
-      });
-    }
+    this.sugestao.pedir();
   }
 
   onSubmit() {
     if (this.form.valid) {
-      this.vm.submit(this.form.value, this.sugestao);
+      this.vm.submit(this.form.value, this.sugestao.paraEnviar());
     }
   }
 }

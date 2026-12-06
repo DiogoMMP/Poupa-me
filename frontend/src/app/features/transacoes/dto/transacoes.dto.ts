@@ -1,3 +1,5 @@
+import { OrigemSugestao } from '../../ia-categorizacao/dto/ia-categorizacao.dto';
+
 // Date components
 export interface DataProps {
   dia: number;
@@ -53,7 +55,7 @@ export interface TransacoesInputDTO {
   contaDestinoId?: string; // Only for monthly expense - destination account id
   userId?: string; // normally set by the server from authenticated user
   categoriaSugeridaId?: string; // categoria proposta pela sugestão automática (enviada com origemSugestao)
-  origemSugestao?: string; // 'historico' | 'semelhante' | 'llm'
+  origemSugestao?: OrigemSugestao; // camada que fez a sugestão
 }
 
 export interface TransacoesReembolsoDTO {
@@ -65,7 +67,7 @@ export interface TransacoesReembolsoDTO {
   cartaoCreditoId?: string;
   userId?: string;
   categoriaSugeridaId?: string; // categoria proposta pela sugestão automática (enviada com origemSugestao)
-  origemSugestao?: string; // 'historico' | 'semelhante' | 'llm'
+  origemSugestao?: OrigemSugestao; // camada que fez a sugestão
 }
 
 export interface TransacoesUpdateDTO {
