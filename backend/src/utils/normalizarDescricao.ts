@@ -14,3 +14,17 @@ export function normalizarDescricao(descricao: string): string {
         .replace(/[^a-z]+/g, ' ')
         .trim();
 }
+
+/**
+ * Normalizes a categoria name for comparisons between names (último recurso, the LLM's answer): the same rules as
+ * normalizarDescricao but keeping the digits, so "Nível 1" and "Nível 2" stay different, while "Outras Despesas (Outros)"
+ * and "OUTRAS DESPESAS - OUTROS" still compare equal.
+ */
+export function normalizarNomeCategoria(nome: string): string {
+    return nome
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{M}/gu, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+}

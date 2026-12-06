@@ -200,6 +200,20 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
     expect(service.ultimosPedidos[0]).toEqual(['Salário']);
   });
 
+  it('o último recurso distingue nomes que só diferem nos dígitos', async () => {
+    historico = [linha('Ordenado', SALARIO, 5)];
+    const { service } = criarServico();
+    config.ai.categoriasUltimoRecurso = ['Salário 2'];
+    service.llm.mockResolvedValue(undefined);
+
+    const result = await service.suggestCategory('Ordenado', USER, 'Entrada');
+
+    // "Salário" is not "Salário 2", so it is a normal categoria: the history answers and the LLM is not asked
+    expect(result.getValue()).toEqual(expect.objectContaining({ origem: 'historico' }));
+    expect(sugestaoDe(result).categoria.id).toBe(SALARIO.id.toString());
+    expect(service.llm).not.toHaveBeenCalled();
+  });
+
   it('uma resposta do LLM fora das candidatas é rejeitada', async () => {
     const { service } = criarServico();
     service.llm.mockResolvedValue('Salário');
@@ -427,7 +441,8 @@ describe('AICategorizationService.suggestCategory — camadas (F0009)', () => {
 
 describe('interpretarRespostaLlm', () => {
   const OUTRAS_DESPESAS = categoria('CAT00000000009', 'Outras Despesas (Outros)');
-  const candidatas = [SUPERMERCADO, RESTAURANTES, OUTRAS_DESPESAS];
+  const RENDA_2 = categoria('CAT00000000010', 'Renda 2');
+  const candidatas = [SUPERMERCADO, RESTAURANTES, OUTRAS_DESPESAS, RENDA_2];
 
   it.each([
     ['2', RESTAURANTES],
@@ -436,7 +451,10 @@ describe('interpretarRespostaLlm', () => {
     ['2. Supermercado', RESTAURANTES],
     ['Outras Despesas Outros', OUTRAS_DESPESAS],
     ['outras despesas (OUTROS)', OUTRAS_DESPESAS],
-    ['supermercado', SUPERMERCADO]
+    ['supermercado', SUPERMERCADO],
+    ['Renda 2', RENDA_2],
+    ['renda-2', RENDA_2],
+    ['4', RENDA_2]
   ])('"%s" corresponde a uma candidata', (resposta, esperada) => {
     expect(interpretarRespostaLlm(resposta, candidatas)?.id.toString()).toBe(esperada.id.toString());
   });

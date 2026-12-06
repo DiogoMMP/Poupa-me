@@ -12,7 +12,7 @@ import type { IContagemSugestaoDTO, IMetricasSugestaoDTO } from '../../dto/IMetr
 import { ORIGENS_SUGESTAO } from '../../domain/Transacao/ValueObjects/OrigemSugestao.js';
 import type { Categoria } from '../../domain/Categoria/Entities/Categoria.js';
 import { CategoriaMap } from '../../mappers/CategoriaMap.js';
-import { normalizarDescricao } from '../../utils/normalizarDescricao.js';
+import { normalizarDescricao, normalizarNomeCategoria } from '../../utils/normalizarDescricao.js';
 import { calcularSemelhancas } from '../../utils/semelhancaDescricao.js';
 import type ILlmClient from '../../infra/llm/ILlmClient.js';
 
@@ -24,20 +24,24 @@ export function nomeDoMovimento(tipo?: 'Entrada' | 'Saída'): string {
 }
 
 /**
- * Maps the LLM answer to a candidata: the first integer in the answer, when it is between 1 and the number of
- * candidatas, is the position in the numbered list; otherwise the answer is compared by nome, both sides with
- * normalizarDescricao. Anything else is null, so the suggestion is always an existing candidata or none.
+ * Maps the LLM answer to a candidata: an answer that is a candidata's whole nome (compared with normalizarNomeCategoria,
+ * which keeps digits) is that candidata, so a nome like "Renda 2" is not read as position 2; otherwise the first integer
+ * in the answer, when it is between 1 and the number of candidatas, is the position in the numbered list ("2. Supermercado"
+ * → the 2nd). Anything else is null, so the suggestion is always an existing candidata or none.
  */
 export function interpretarRespostaLlm(resposta: string, candidatas: Categoria[]): Categoria | null {
+    const normalizada = normalizarNomeCategoria(resposta);
+    if (normalizada) {
+        const porNome = candidatas.find(c => normalizarNomeCategoria(c.nome.value) === normalizada);
+        if (porNome) return porNome;
+    }
+
     const numero = resposta.match(/\d+/);
     if (numero) {
         const n = Number(numero[0]);
         if (n >= 1 && n <= candidatas.length) return candidatas[n - 1] ?? null;
     }
-
-    const normalizada = normalizarDescricao(resposta);
-    if (!normalizada) return null;
-    return candidatas.find(c => normalizarDescricao(c.nome.value) === normalizada) ?? null;
+    return null;
 }
 
 /** First instant counted by the suggestion metrics: day 1, 00:00 (server time), of the month 11 months before `agora`. */
@@ -216,12 +220,12 @@ export default class AICategorizationService implements IIACategorizacaoService 
     }
 
     /**
-     * Whether the categoria is named in IA_CATEGORIAS_ULTIMO_RECURSO, compared with normalizarDescricao. Read from the
-     * config on every call, so that tests can change it.
+     * Whether the categoria is named in IA_CATEGORIAS_ULTIMO_RECURSO, compared with normalizarNomeCategoria (digits kept,
+     * so "Nível 1" does not catch "Nível 2"). Read from the config on every call, so that tests can change it.
      */
     private ehUltimoRecurso(categoria: Categoria): boolean {
-        const ultimoRecurso = new Set(config.ai.categoriasUltimoRecurso.map(normalizarDescricao));
-        return ultimoRecurso.has(normalizarDescricao(categoria.nome.value));
+        const ultimoRecurso = new Set(config.ai.categoriasUltimoRecurso.map(normalizarNomeCategoria));
+        return ultimoRecurso.has(normalizarNomeCategoria(categoria.nome.value));
     }
 
     /**
