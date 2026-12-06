@@ -65,7 +65,7 @@
     "@compodoc/compodoc": "^2.0.0",
     "@storybook/addon-a11y": "^10.4.6",
     "@storybook/addon-docs": "^10.4.6",
-    "@storybook/addon-onboarding": "^10.4.6",
+    "@storybook/addon-onboarding": "^11.0.2",
     "@storybook/angular": "^10.4.6",
     "@types/express": "^5.0.6",
     "@types/node": "^20.17.19",
