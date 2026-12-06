@@ -51,10 +51,10 @@ poupa-me/
 
 **Backend** — Node.js (ESM, `"type": "module"`), TypeScript 5.9, Express 5, TypeORM 0.3 +
 `pg` (PostgreSQL), `typedi` (manual DI), `reflect-metadata`. Auth: `jsonwebtoken` +
-`express-jwt`, `express-session`, `argon2`/`bcryptjs` for password hashing. `agenda` +
-`agendash` for scheduled/background jobs (recurring-expense processing). `@huggingface/inference`
+`express-session`, `bcryptjs` for password hashing. Recurring expenses are processed on request
+by `DespesaRecorrenteProcessadorService` (no job scheduler). `@huggingface/inference`
 for AI-assisted transaction categorization. `swagger-jsdoc` + `swagger-ui-express` for API docs
-(`/api-docs`). `celebrate` for request validation. Testing: Jest (ESM mode), `supertest`, `sinon`,
+(`/api-docs`). Testing: Jest (ESM mode), `supertest`, `sinon`,
 `chai` — coverage is currently minimal.
 
 **Frontend** — Angular 20 (standalone components, no NgModules), Angular SSR, `@angular/cdk`,
