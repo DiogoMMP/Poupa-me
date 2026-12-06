@@ -6,6 +6,13 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      backend-producao:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+      backend-desenvolvimento:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
 
   # Verifica atualizações no Frontend
   - package-ecosystem: "npm"
@@ -13,3 +20,34 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*"]
+        update-types: ["minor", "patch"]
+      storybook:
+        patterns: ["storybook", "@storybook/*"]
+        update-types: ["minor", "patch"]
+      frontend-producao:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+      frontend-desenvolvimento:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+    ignore:
+      # Majors do Angular, do Storybook e das libs presas ao Angular são subidos à mão (ng update)
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@angular-devkit/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "storybook"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@storybook/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@swimlane/ngx-charts"
+        update-types: ["version-update:semver-major"]
+      # O Angular fixa o TypeScript num minor (22.x: >=6.0 <6.1)
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # zone.js está em 0.x: um minor pode partir
+      - dependency-name: "zone.js"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
