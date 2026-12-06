@@ -37,7 +37,7 @@
 - **Comentários que esta change tornou falsos**, fora da lista do §3 do README: `OrigemSugestao.ts` dizia `"llm" (HF Inference)` e passou a `"llm" (the LLM)`; a nota de cobertura do `CLAUDE.md` passou de 17 para 18 suites; o comentário de `ServicoTeste` no spec deixou de falar em HF Inference.
 - **Teste de fumo extra** (ver §4): o `LlmClient` compilado contra o endpoint real do Groq com uma chave inválida.
 
-- **Tooltip do gráfico mensal (2026-12-06, review do PR #110):** os meses sem sugestões continuam a 0 no gráfico, como o README §3 pede, mas o tooltip passa a dizer "Sem sugestões" nesses meses e "X% (a de b)" nos outros, para um mês sem medição não se confundir com 0% de acerto. A mensagem sem dados passa a "Não há transações com sugestão automática nos últimos 12 meses.", porque o endpoint só olha para esse período.
+- **Tooltip do gráfico mensal (2026-12-06, review do PR #110):** os meses sem sugestões continuam a 0 no gráfico, como o README §3 pede, e o tooltip passa a dizer "X% (a de b)". Como o ngx-charts 23.1.0 não desenha as barras a 0 (nem lhes dá tooltip), os meses sem sugestões são listados por baixo do gráfico ("Meses sem sugestões (não contam como 0%): …"), para um mês sem medição não se confundir com 0% de acerto; um mês sem barra que não está nessa lista teve 0%. A mensagem sem dados passa a "Não há transações com sugestão automática nos últimos 12 meses.", porque o endpoint só olha para esse período.
 
 ## 4. Por verificar
 

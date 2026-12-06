@@ -282,6 +282,9 @@
               </ng-template>
             </ngx-charts-bar-vertical>
           </div>
+          <p *ngIf="mesesSemSugestoes$ | async as meses" class="metricas-nota">
+            Meses sem sugestões (não contam como 0%): {{ meses }}
+          </p>
         </div>
       </ng-container>
     </ng-container>

@@ -28,6 +28,11 @@ export interface LinhaLegenda {
 /** Meses abreviados do eixo X do gráfico da taxa de acerto da sugestão. */
 const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
+/** Rótulo curto de um mês no gráfico de acerto: "Mmm AA". */
+function rotuloMes(mes: number, ano: number): string {
+  return `${MESES_CURTOS[mes - 1]} ${String(ano % 100).padStart(2, '0')}`;
+}
+
 const FORMATO_EURO = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Escapa texto para o HTML do tooltip do ngx-charts (os nomes das categorias são escritos pelo utilizador). */
@@ -161,12 +166,13 @@ export class EstatisticasComponent implements OnInit {
   };
 
   /**
-   * Taxa de acerto por mês, em %, com os meses sem sugestões a 0 (eixo X "Mmm AA"). O tooltip distingue um mês sem
-   * sugestões ("Sem sugestões") de um mês com 0% de acerto ("0% (0 de 3)").
+   * Taxa de acerto por mês, em %, com os meses sem sugestões a 0 (eixo X "Mmm AA"). As barras a 0 não aparecem no
+   * ngx-charts (nem têm tooltip), por isso os meses sem sugestões são listados por baixo do gráfico
+   * (`mesesSemSugestoes$`), para não se confundirem com 0% de acerto.
    */
   metricasChartData$ = this.metricasSugestao$.pipe(
     map(metricas => metricas?.porMes.map(m => ({
-      name: `${MESES_CURTOS[m.mes - 1]} ${String(m.ano % 100).padStart(2, '0')}`,
+      name: rotuloMes(m.mes, m.ano),
       value: m.taxaAcerto === null ? 0 : Math.round(m.taxaAcerto * 100),
       extra: {
         detalhe: m.taxaAcerto === null
@@ -174,6 +180,14 @@ export class EstatisticasComponent implements OnInit {
           : `${Math.round(m.taxaAcerto * 100)}% (${m.aceites} de ${m.sugestoes})`
       }
     })) ?? [])
+  );
+
+  /** Meses do gráfico sem sugestões ("Abr 25, Mai 25"), ou null quando todos têm sugestões. */
+  mesesSemSugestoes$ = this.metricasSugestao$.pipe(
+    map(metricas => {
+      const meses = metricas?.porMes.filter(m => m.taxaAcerto === null).map(m => rotuloMes(m.mes, m.ano)) ?? [];
+      return meses.length > 0 ? meses.join(', ') : null;
+    })
   );
 
   selectedMonth: number | '' = '';
