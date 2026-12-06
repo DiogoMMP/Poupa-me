@@ -25,7 +25,7 @@
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/lodash": "^4.17.21",
+    "@types/lodash": "^4.17.28",
     "@types/morgan": "^1.9.10",
     "@types/node": "^24.10.1",
     "@types/on-finished": "^2.3.5",
