@@ -66,6 +66,14 @@ describe('IACategorizacaoController.sugerirCategoria', () => {
     expect(service.suggestCategory).toHaveBeenCalled();
   });
 
+  it('passa ao serviço a descrição sem espaços nas pontas (nunca mais de 500 caracteres)', async () => {
+    const { controller, service } = criar();
+
+    await sugerir(controller, { description: `  ${'a'.repeat(500)}   ` });
+
+    expect(service.suggestCategory).toHaveBeenCalledWith('a'.repeat(500), USER.id, undefined);
+  });
+
   it('tipo inválido → 400', async () => {
     const { controller, service } = criar();
 

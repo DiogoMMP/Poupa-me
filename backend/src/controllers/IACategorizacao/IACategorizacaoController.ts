@@ -21,11 +21,13 @@ export default class IACategorizacaoController implements IIACategorizacaoContro
     public async sugerirCategoria(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
         try {
             // Read from query since it's now a GET request
-            const description = req.query.description;
-            if (typeof description !== 'string' || !description.trim()) {
+            const descricaoQuery = req.query.description;
+            if (typeof descricaoQuery !== 'string' || !descricaoQuery.trim()) {
                 return res.status(400).json({ error: 'Descrição em falta.' });
             }
-            if (description.trim().length > MAX_DESCRICAO) {
+            // The trimmed value is the one checked and the one passed on, so nothing over MAX_DESCRICAO reaches the LLM
+            const description = descricaoQuery.trim();
+            if (description.length > MAX_DESCRICAO) {
                 return res.status(400).json({ error: `Descrição demasiado longa: no máximo ${MAX_DESCRICAO} caracteres.` });
             }
 
