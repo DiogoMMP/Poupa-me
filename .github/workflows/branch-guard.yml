@@ -22,9 +22,9 @@ jobs:
     steps:
       - name: Validate branch prefix
         run: |
-          pattern='^(feature|fix|refactor|docs|style|test|build|ci|chore|perf|revert)/.+'
+          pattern='^((feature|fix|refactor|docs|style|test|build|ci|chore|perf|revert)/.+|dependabot/.+)$'
           if [[ ! "${{ github.head_ref }}" =~ $pattern ]]; then
             echo "Branch '${{ github.head_ref }}' não segue a convenção <tipo>/<descrição>."
-            echo "Prefixos aceites: feature, fix, refactor, docs, style, test, build, ci, chore, perf, revert"
+            echo "Prefixos aceites: feature, fix, refactor, docs, style, test, build, ci, chore, perf, revert (e dependabot/ para os PRs do Dependabot)"
             exit 1
           fi
