@@ -315,11 +315,11 @@ export default class AICategorizationService implements IIACategorizacaoService 
             );
             if (!suggestion) return null;
 
-            this.logger.info(`Sugestão da IA para "${description}": ${suggestion.trim()}`);
+            this.logger.info('Sugestão da IA: %s', JSON.stringify(suggestion.trim().slice(0, 100)));
 
             const suggestedCategory = interpretarRespostaLlm(suggestion, candidatas);
             if (!suggestedCategory) {
-                this.logger.info(`Sugestão da IA rejeitada (não corresponde a nenhuma categoria candidata): ${suggestion.trim()}`);
+                this.logger.info('Sugestão da IA rejeitada (não corresponde a nenhuma categoria candidata): %s', JSON.stringify(suggestion.trim().slice(0, 100)));
                 return null;
             }
             return suggestedCategory;

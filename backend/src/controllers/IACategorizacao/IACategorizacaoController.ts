@@ -6,6 +6,8 @@ import type IIACategorizacaoService from '../../services/IACategorizacao/IIACate
 
 const TIPOS_SUGESTAO = ['Entrada', 'Saída'] as const;
 type TipoSugestao = typeof TIPOS_SUGESTAO[number];
+/** Same limit as the Descricao of a transação: a longer descricao could never be saved, and each one may reach the LLM. */
+const MAX_DESCRICAO = 500;
 
 @Service()
 export default class IACategorizacaoController implements IIACategorizacaoController {
@@ -19,9 +21,12 @@ export default class IACategorizacaoController implements IIACategorizacaoContro
     public async sugerirCategoria(req: Request, res: Response, next: NextFunction): Promise<Response | void> {
         try {
             // Read from query since it's now a GET request
-            const description = req.query.description as string;
-            if (!description) {
+            const description = req.query.description;
+            if (typeof description !== 'string' || !description.trim()) {
                 return res.status(400).json({ error: 'Descrição em falta.' });
+            }
+            if (description.trim().length > MAX_DESCRICAO) {
+                return res.status(400).json({ error: `Descrição demasiado longa: no máximo ${MAX_DESCRICAO} caracteres.` });
             }
 
             // Optional tipo of the form: restricts the candidatas to that tipo
