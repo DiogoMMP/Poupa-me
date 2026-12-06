@@ -7,22 +7,24 @@
 | **Estado** | Implementado; os passos do *How to test* que só podem correr depois do merge estão por verificar (§4) |
 | **Build** | Não aplicável: o PR só altera YAML do GitHub e registos, nenhum ficheiro de `backend/` ou `frontend/`. Os três YAML alterados fazem parse com PyYAML 6.0.3 (linha de base: os mesmos três ficheiros já faziam parse antes) |
 | **Testes** | Nenhum teste npm aplicável; 0 novos. A regex nova do `check-branch-name` foi testada à mão em bash (§5) |
-| **Commits** | Nenhum (por fazer; o plano de §6 do README prevê 4: `branch-guard.yml`, `pr-title.yml`, `dependabot.yml`, registos) |
+| **Commits** | 5: os 4 de §6 do README (`ci: aceita branches do dependabot no check-branch-name`, `ci: não valida o título dos prs do dependabot`, `ci(dependabot): agrupa as atualizações e ignora majors do angular`, `docs(changes): regista B0019, vulnerabilidades nas dependências`) e um 5.º com as correções da análise antes do PR (§3) |
 
 ## 1. O que foi fechado
 
 - **A.** `branch-guard.yml`, job `check-branch-name`: a regex passa a `^((feature|fix|refactor|docs|style|test|build|ci|chore|perf|revert)/.+|dependabot/.+)$` e a mensagem de erro menciona `dependabot/`. Fechado no código; o efeito nos PRs do Dependabot só se vê depois do merge (§4).
 - **B.** `pr-title.yml`, job `validate-title`: `if: github.event.pull_request.user.login != 'dependabot[bot]'` a seguir a `runs-on`, com o comentário pedido. Fechado no código; idem.
-- **C.** `dependabot.yml`: conteúdo substituído exatamente pelo do README §3 PR 1 passo 3 (grupos `backend-producao`/`backend-desenvolvimento` no backend; `angular`, `storybook`, `frontend-producao`, `frontend-desenvolvimento` e 7 regras `ignore` no frontend). Fechado no código; a leitura pelo GitHub só se confirma depois do merge.
+- **C.** `dependabot.yml`: conteúdo substituído exatamente pelo do README §3 PR 1 passo 3 (grupos `backend-producao`/`backend-desenvolvimento` no backend; `angular`, `storybook`, `frontend-producao`, `frontend-desenvolvimento` e 7 regras `ignore` no frontend, mais uma 8.ª para o `@angular-devkit/architect`, ver §3). Fechado no código; a leitura pelo GitHub só se confirma depois do merge.
 - **J (índice).** Linha do B0019 acrescentada a `docs/changes/bugfixes/README.md` com estado `Em curso (PR 1 de 5)`. Fechado.
 
 ## 2. Pontos a decidir
 
-- **`CodeRabbit` obrigatório nos PRs do Dependabot** (risco do README §5). Não foi possível confirmar antes do merge. Consequência operacional: se o CodeRabbit continuar a aparecer como *skipping* nos PRs de bots, os PRs do Dependabot ficam `BLOCKED` mesmo com `check-branch-name` e `validate-title` verdes, e nenhum pode ser merged até alguém desligar a obrigatoriedade do CodeRabbit para bots ou configurar o CodeRabbit para os rever. Confirmar com `gh pr view <n> --json mergeStateStatus` no *How to test*.
+- **`CodeRabbit` obrigatório nos PRs do Dependabot** (risco do README §5). Não foi possível confirmar antes do merge. Consequência operacional: se o CodeRabbit continuar a aparecer como *skipping* nos PRs de bots, os PRs do Dependabot ficam `BLOCKED` mesmo com `check-branch-name` e `validate-title` verdes, e nenhum pode ser merged até alguém desligar a obrigatoriedade do CodeRabbit para bots ou configurar o CodeRabbit para os rever. Confirmar com `gh pr view <n> --json mergeStateStatus` no *How to test*. O mesmo para o check obrigatório `Vercel`, que pode recusar o deploy de commits do `dependabot[bot]` (autor que não é membro da equipa): ver o estado dele no mesmo PR.
+- **As regras `ignore` também se aplicam às *security updates* do Dependabot.** Consequência operacional: uma vulnerabilidade cuja única correção seja um major do Angular/Storybook/ngx-charts, ou um minor do TypeScript, do zone.js ou do `@angular-devkit/architect`, aparece como alerta em *Security and quality* mas sem PR automático; tem de ser tratada à mão com `ng update` (o job `audit` do PR 5 é a rede de segurança). É a consequência assumida da decisão de subir esses pacotes à mão.
 
 ## 3. Desvios ao plano aprovado
 
-- Nenhum desvio de conteúdo. O `dependabot.yml` foi escrito com fins de linha LF (como o original); os dois workflows mantêm CRLF e a falta de newline final do `branch-guard.yml`, como estavam. O Git avisa que o `dependabot.yml` passará a CRLF quando o tocar (`core.autocrlf`), o que não muda o conteúdo.
+- **8.ª regra `ignore` no `dependabot.yml`, para o `@angular-devkit/architect` (major e minor)** — acrescentada depois da análise de código antes do PR, com o OK do utilizador. O `architect` segue o Angular em 0.x (`^0.2003.0` = Angular 20), por isso a passagem para a linha do Angular seguinte é, para o Dependabot, um *minor*, que o ignore de majors de `@angular-devkit/*` não apanha; sem esta regra, o grupo `angular` traria o `architect` de outro Angular com o resto parado.
+- Os três YAML ficam com LF no repositório, como os restantes workflows (`git ls-files --eol`: `i/lf`); o CRLF só existe na cópia local (`core.autocrlf`). A falta de newline final do `branch-guard.yml` mantém-se, como estava.
 
 ## 4. Por verificar
 

@@ -39,6 +39,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@angular-devkit/*"
         update-types: ["version-update:semver-major"]
+      # O architect segue o Angular em 0.x (0.2003 = Angular 20): a linha seguinte é um "minor"
+      - dependency-name: "@angular-devkit/architect"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "storybook"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@storybook/*"
