@@ -25,6 +25,13 @@ function booleanoOpcional(valor: string | undefined): boolean | undefined {
     return undefined;
 }
 
+/** A positive integer from the environment; empty, not a number or not > 0 falls back to the default. */
+function inteiroOpcional(valor: string | undefined, omissao: number): number {
+    if (valor === undefined || valor.trim() === '') return omissao;
+    const numero = Number(valor);
+    return Number.isInteger(numero) && numero > 0 ? numero : omissao;
+}
+
 /** A threshold in (0, 1] from the environment; empty, not a number or out of range falls back to the default. */
 function limiarOpcional(valor: string | undefined, omissao: number): number {
     if (valor === undefined || valor.trim() === '') return omissao;
@@ -123,10 +130,10 @@ export default {
         llm: {
             baseUrl: process.env.LLM_BASE_URL ?? 'https://api.groq.com/openai/v1',
             apiKey: process.env.LLM_API_KEY,
-            timeoutMs: Number(process.env.LLM_TIMEOUT_MS ?? 8000),
+            timeoutMs: inteiroOpcional(process.env.LLM_TIMEOUT_MS, 8000),
             categorizacao: {
                 model: process.env.LLM_CATEGORIZACAO_MODEL ?? 'openai/gpt-oss-20b',
-                maxTokens: Number(process.env.LLM_CATEGORIZACAO_MAX_TOKENS ?? 400),
+                maxTokens: inteiroOpcional(process.env.LLM_CATEGORIZACAO_MAX_TOKENS, 400),
                 reasoningEffort: textoOpcional(process.env.LLM_CATEGORIZACAO_REASONING_EFFORT ?? 'low'),
                 includeReasoning: booleanoOpcional(process.env.LLM_CATEGORIZACAO_INCLUDE_REASONING ?? 'false'),
             },
