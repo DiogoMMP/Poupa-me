@@ -8,7 +8,9 @@ import { SugestaoGuardada } from './dto/ia-categorizacao.dto';
 /**
  * Liga um form de criação de transação (com os campos `descricao` e `categoriaId`) à sugestão de categoria.
  *
- * - `pedir()` (no blur da descrição) pede a sugestão para a descrição atual; não volta a pedir para a mesma descrição.
+ * - `pedir()` (no blur da descrição) pede a sugestão para a descrição atual; não volta a pedir para a mesma descrição,
+ *   a não ser que o pedido anterior tenha falhado.
+ * - A resposta só muda a categoria se a descrição do form ainda for a pedida.
  * - Um pedido novo cancela o anterior (`switchMap`), por isso uma resposta lenta (LLM) nunca se sobrepõe a uma mais recente.
  * - `paraEnviar()` (no submit) só devolve a sugestão se a descrição do form ainda for aquela para que foi pedida; se o
  *   utilizador mudou a descrição e submeteu antes de chegar uma sugestão nova, a transação vai sem sugestão.
@@ -28,12 +30,20 @@ export class SugestaoNoForm {
   ) {
     this.pedidos.pipe(
       switchMap(descricao => this.service.sugerir(descricao, this.tipo).pipe(
-        map(sugestao => ({ descricao, sugestao })),
-        catchError(() => of({ descricao, sugestao: null }))
+        map(sugestao => ({ descricao, sugestao, falhou: false })),
+        catchError(() => of({ descricao, sugestao: null, falhou: true }))
       )),
       takeUntilDestroyed(destroyRef)
-    ).subscribe(({ descricao, sugestao }) => {
+    ).subscribe(({ descricao, sugestao, falhou }) => {
       if (descricao !== this.descricaoPedida) return;
+      // Um pedido que falhou pode ser repetido no próximo blur com a mesma descrição
+      if (falhou) {
+        this.descricaoPedida = null;
+        this.guardada = null;
+        return;
+      }
+      // A descrição mudou no form desde o pedido (ainda sem blur): a resposta já não serve
+      if (descricao !== this.descricaoAtual()) return;
       if (sugestao?.categoria?.id) {
         this.form.get('categoriaId')?.setValue(sugestao.categoria.id);
         this.guardada = { categoriaSugeridaId: sugestao.categoria.id, origemSugestao: sugestao.origem };
