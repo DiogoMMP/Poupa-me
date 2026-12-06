@@ -1,5 +1,5 @@
 import {Component, ChangeDetectionStrategy, OnInit, OnDestroy, Inject, PLATFORM_ID, inject} from '@angular/core';
-import {CommonModule, isPlatformBrowser} from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import {RouterModule, Router, Routes} from '@angular/router';
 import {FormBuilder, FormGroup, Validators, ReactiveFormsModule} from '@angular/forms';
 import {AuthRegistarViewModel} from './auth-registar.view-model';
@@ -8,7 +8,7 @@ import {AuthRegistarViewModel} from './auth-registar.view-model';
   selector: 'app-auth-registar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, RouterModule, ReactiveFormsModule],
+  imports: [RouterModule, ReactiveFormsModule],
   templateUrl: './auth-registar.component.html',
   styleUrls: ['./auth-registar.component.css'],
   providers: [AuthRegistarViewModel],

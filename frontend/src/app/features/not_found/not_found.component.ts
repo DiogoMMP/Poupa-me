@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import {RouterModule, Routes} from '@angular/router';
 
 /**
@@ -8,7 +8,7 @@ import {RouterModule, Routes} from '@angular/router';
 @Component({
   selector: 'app-not-found',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule],
+  imports: [RouterModule],
   templateUrl: 'not_found.component.html',
   styleUrls: ['not_found.component.css']
 })

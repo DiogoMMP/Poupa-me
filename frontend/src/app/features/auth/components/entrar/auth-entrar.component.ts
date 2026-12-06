@@ -1,5 +1,5 @@
 import {Component, ChangeDetectionStrategy, OnInit, OnDestroy, Inject, PLATFORM_ID, inject} from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser } from '@angular/common';
 import {RouterModule, Router, Routes} from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { AuthEntrarViewModel } from './auth-entrar.view-model';
@@ -8,7 +8,7 @@ import { AuthEntrarViewModel } from './auth-entrar.view-model';
   selector: 'app-auth-entrar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, RouterModule, ReactiveFormsModule],
+  imports: [RouterModule, ReactiveFormsModule],
   templateUrl: './auth-entrar.component.html',
   styleUrls: ['./auth-entrar.component.css'],
   providers: [AuthEntrarViewModel],

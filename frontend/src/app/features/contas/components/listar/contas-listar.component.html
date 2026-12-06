@@ -2,55 +2,62 @@
   <div class="page-header">
     <h1 class="page-title">Contas</h1>
 
-    <div class="page-actions" *ngIf="hasBancoSelected">
-      <button routerLink="/contas/criar">
-        <app-icon name="Plus" [size]="24" class="svg-icon"></app-icon>
-        <span>Criar Conta</span>
-      </button>
-    </div>
+    @if (hasBancoSelected) {
+      <div class="page-actions">
+        <button routerLink="/contas/criar">
+          <app-icon name="Plus" [size]="24" class="svg-icon"></app-icon>
+          <span>Criar Conta</span>
+        </button>
+      </div>
+    }
   </div>
 
-  <div *ngIf="isLoading$ | async" class="loading-state">A carregar...</div>
+  @if (isLoading$ | async) {
+    <div class="loading-state">A carregar...</div>
+  }
 
-  <div *ngIf="!(isLoading$ | async)" class="content-container">
-    <ng-container *ngIf="(contas$ | async) as contas">
-      <div *ngIf="contas.length === 0" class="empty-state">
-        <p>Não existem contas para o banco selecionado.</p>
-      </div>
-
-      <div *ngIf="contas.length > 0" class="cards-grid">
-        <div *ngFor="let conta of contas" class="card card--hover">
-          <div class="card-icon-wrapper">
-            <div class="card-icon card-icon--circle">{{ conta.icon }}</div>
+  @if (!(isLoading$ | async)) {
+    <div class="content-container">
+      @if ((contas$ | async); as contas) {
+        @if (contas.length === 0) {
+          <div class="empty-state">
+            <p>Não existem contas para o banco selecionado.</p>
           </div>
-
-          <div class="card-content">
-            <h3 class="card-title">{{ conta.nome }}</h3>
-
-            <p class="card-value">{{ conta.saldo.valor | number:'1.2-2' }} {{ conta.saldo.moeda === 'EUR' ? '€' : conta.saldo.moeda }}</p>
-          </div>
-
-          <div class="card-actions">
-            <button [routerLink]="['/contas/editar', conta.id]" class="btn-action">
-              <app-icon name="Pencil" [size]="24" class="svg-icon"></app-icon>
-              <span>Editar</span>
-            </button>
-
-            <!-- Admin-only info and actions placed under the edit button -->
-            <ng-container *ngIf="auth.user()?.role === 'Admin'">
-              <div class="card-details admin-section">
-                <small><b>Utilizador:</b> {{ formatEntityReference(conta.user) }}</small>
-                <small><b>Banco:</b> {{ formatEntityReference(conta.banco) }}</small>
+        }
+        @if (contas.length > 0) {
+          <div class="cards-grid">
+            @for (conta of contas; track conta) {
+              <div class="card card--hover">
+                <div class="card-icon-wrapper">
+                  <div class="card-icon card-icon--circle">{{ conta.icon }}</div>
+                </div>
+                <div class="card-content">
+                  <h3 class="card-title">{{ conta.nome }}</h3>
+                  <p class="card-value">{{ conta.saldo.valor | number:'1.2-2' }} {{ conta.saldo.moeda === 'EUR' ? '€' : conta.saldo.moeda }}</p>
+                </div>
+                <div class="card-actions">
+                  <button [routerLink]="['/contas/editar', conta.id]" class="btn-action">
+                    <app-icon name="Pencil" [size]="24" class="svg-icon"></app-icon>
+                    <span>Editar</span>
+                  </button>
+                  <!-- Admin-only info and actions placed under the edit button -->
+                  @if (auth.user()?.role === 'Admin') {
+                    <div class="card-details admin-section">
+                      <small><b>Utilizador:</b> {{ formatEntityReference(conta.user) }}</small>
+                      <small><b>Banco:</b> {{ formatEntityReference(conta.banco) }}</small>
+                    </div>
+                    <button (click)="deleteConta(conta.id)" class="btn-delete">
+                      <app-icon name="Trash" [size]="24" class="svg-icon"></app-icon>
+                      <span>Eliminar</span>
+                    </button>
+                  }
+                </div>
               </div>
-              <button (click)="deleteConta(conta.id)" class="btn-delete">
-                <app-icon name="Trash" [size]="24" class="svg-icon"></app-icon>
-                <span>Eliminar</span>
-              </button>
-            </ng-container>
+            }
           </div>
-        </div>
-      </div>
-    </ng-container>
-  </div>
+        }
+      }
+    </div>
+  }
 
 </div>

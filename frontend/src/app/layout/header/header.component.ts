@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { NotificationService } from '../../services/notification.service';
@@ -18,7 +18,7 @@ import { SelectComponent, AppSelectOption } from '../../shared/components/select
 @Component({
   selector: 'app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterModule, FormsModule, IconComponent, SelectComponent],
+  imports: [RouterModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: 'header.component.html',
   styleUrls: ['header.component.css'],
   host: { class: 'layout-header' }

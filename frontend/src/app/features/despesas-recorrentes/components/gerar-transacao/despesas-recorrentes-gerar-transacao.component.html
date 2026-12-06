@@ -1,40 +1,40 @@
 <div class="page-container">
   <div class="form-card">
 
-    <ng-container *ngIf="vm.despesa$ | async as despesa">
+    @if (vm.despesa$ | async; as despesa) {
       <div class="form-header">
         <h1 class="form-title">
           Registar Fatura de {{ despesa.nome }}
         </h1>
         <p class="form-subtitle">Introduza o valor e a data da despesa.</p>
       </div>
-    </ng-container>
+    }
 
-    <div *ngIf="vm.isLoading$ | async" class="loading-state">A carregar...</div>
+    @if (vm.isLoading$ | async) {
+      <div class="loading-state">A carregar...</div>
+    }
 
-    <form *ngIf="!(vm.isLoading$ | async)" [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
-
-      <div class="form-field" formGroupName="valor">
-        <label class="form-label">Valor</label>
-        <app-money-input formControlName="valor" placeholder="Ex: 45.99"></app-money-input>
-      </div>
-
-      <div class="form-field">
-        <label for="data" class="form-label">Data</label>
-        <app-date-picker formControlName="data" placeholder="Selecionar data"></app-date-picker>
-      </div>
-
-      <div class="form-actions">
-        <button type="submit" [disabled]="form.invalid || (vm.isLoading$ | async)">
-          <app-icon name="FloppyDisk" [size]="16"></app-icon>
-          <span>Gerar Transação</span>
-        </button>
-
-        <button type="button" routerLink="/despesas-recorrentes" class="btn-secondary">
-          Cancelar
-        </button>
-      </div>
-    </form>
+    @if (!(vm.isLoading$ | async)) {
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
+        <div class="form-field" formGroupName="valor">
+          <label class="form-label">Valor</label>
+          <app-money-input formControlName="valor" placeholder="Ex: 45.99"></app-money-input>
+        </div>
+        <div class="form-field">
+          <label for="data" class="form-label">Data</label>
+          <app-date-picker formControlName="data" placeholder="Selecionar data"></app-date-picker>
+        </div>
+        <div class="form-actions">
+          <button type="submit" [disabled]="form.invalid || (vm.isLoading$ | async)">
+            <app-icon name="FloppyDisk" [size]="16"></app-icon>
+            <span>Gerar Transação</span>
+          </button>
+          <button type="button" routerLink="/despesas-recorrentes" class="btn-secondary">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    }
   </div>
 </div>
 

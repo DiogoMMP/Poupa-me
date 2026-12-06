@@ -1,9 +1,10 @@
 <div class="page-container">
-  <div *ngIf="vm.isLoading$ | async" class="loading-state">A carregar...</div>
+  @if (vm.isLoading$ | async) {
+    <div class="loading-state">A carregar...</div>
+  }
 
-  <ng-container *ngIf="!(vm.isLoading$ | async)">
-    <ng-container *ngIf="vm.perfil$ | async as perfil">
-
+  @if (!(vm.isLoading$ | async)) {
+    @if (vm.perfil$ | async; as perfil) {
       <div class="form-card">
         <div class="form-header">
           <div class="profile-icon">
@@ -12,48 +13,43 @@
           <h1 class="form-title">{{ perfil.nome }}</h1>
           <p class="form-subtitle">{{ perfil.email }}</p>
         </div>
-
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form-content">
-
           <!-- Name -->
           <div class="form-field">
             <label for="name" class="form-label">Nome</label>
             <input
               type="text" id="name" formControlName="name"
               class="form-input" placeholder="O seu nome"/>
-          </div>
-
-          <!-- New Password -->
-          <div class="form-field">
-            <label for="password" class="form-label">
-              Nova Password
-              <span class="form-label-hint">(deixe em branco para manter a atual)</span>
-            </label>
-            <input
-              type="password" id="password" formControlName="password"
-              class="form-input" placeholder="••••••••"/>
-          </div>
-
-          <!-- Confirm Password -->
-          <div class="form-field">
-            <label for="passwordConfirm" class="form-label">Confirme a Password</label>
-            <input
-              type="password" id="passwordConfirm" formControlName="passwordConfirm"
-              class="form-input" placeholder="••••••••"
-              [class.input-error]="passwordMismatch"/>
-            <span class="form-error" *ngIf="passwordMismatch">As passwords não coincidem</span>
-          </div>
-
-          <div class="form-actions">
-            <button type="submit" [disabled]="passwordMismatch || (vm.isSaving$ | async)">
-              <app-icon name="FloppyDisk" [size]="16"></app-icon>
-              <span>{{ (vm.isSaving$ | async) ? 'A Guardar...' : 'Guardar' }}</span>
-            </button>
-          </div>
-
-        </form>
+            </div>
+            <!-- New Password -->
+            <div class="form-field">
+              <label for="password" class="form-label">
+                Nova Password
+                <span class="form-label-hint">(deixe em branco para manter a atual)</span>
+              </label>
+              <input
+                type="password" id="password" formControlName="password"
+                class="form-input" placeholder="••••••••"/>
+              </div>
+              <!-- Confirm Password -->
+              <div class="form-field">
+                <label for="passwordConfirm" class="form-label">Confirme a Password</label>
+                <input
+                  type="password" id="passwordConfirm" formControlName="passwordConfirm"
+                  class="form-input" placeholder="••••••••"
+                  [class.input-error]="passwordMismatch"/>
+                  @if (passwordMismatch) {
+                    <span class="form-error">As passwords não coincidem</span>
+                  }
+                </div>
+                <div class="form-actions">
+                  <button type="submit" [disabled]="passwordMismatch || (vm.isSaving$ | async)">
+                    <app-icon name="FloppyDisk" [size]="16"></app-icon>
+                    <span>{{ (vm.isSaving$ | async) ? 'A Guardar...' : 'Guardar' }}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          }
+        }
       </div>
-
-    </ng-container>
-  </ng-container>
-</div>

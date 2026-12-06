@@ -1,5 +1,5 @@
 import { Component, Input, HostListener, ChangeDetectionStrategy, signal, ViewEncapsulation } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterModule } from '@angular/router';
 
 import { IconComponent } from '../icon/icon.component';
@@ -14,7 +14,7 @@ import { IconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-nova-transacao-menu',
   standalone: true,
-  imports: [CommonModule, RouterModule, IconComponent],
+  imports: [RouterModule, IconComponent],
   templateUrl: './nova-transacao-menu.component.html',
   styleUrls: ['./nova-transacao-menu.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

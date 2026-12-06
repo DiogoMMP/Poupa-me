@@ -1,48 +1,58 @@
 <section class="estatisticas">
   <div class="estatisticas_header">
-    <div class="title" *ngIf="user() as u">
-      <h1 class="estatisticas_title">As suas Estatísticas!</h1>
-      <p *ngIf="hasBancoSelected$ | async">{{ msg() }}</p>
-    </div>
+    @if (user(); as u) {
+      <div class="title">
+        <h1 class="estatisticas_title">As suas Estatísticas!</h1>
+        @if (hasBancoSelected$ | async) {
+          <p>{{ msg() }}</p>
+        }
+      </div>
+    }
 
-    <div class="page-actions" *ngIf="hasBancoSelected$ | async">
-      <button class="filter-toggle-btn"
-              (click)="showFilters = !showFilters"
-              [class.active]="showFilters">
-        <app-icon name="Filter" [size]="16"></app-icon>
-        Filtros
-        <span class="filter-badge" *ngIf="hasActiveFilters()">●</span>
-      </button>
-    </div>
+    @if (hasBancoSelected$ | async) {
+      <div class="page-actions">
+        <button class="filter-toggle-btn"
+          (click)="showFilters = !showFilters"
+          [class.active]="showFilters">
+          <app-icon name="Filter" [size]="16"></app-icon>
+          Filtros
+          @if (hasActiveFilters()) {
+            <span class="filter-badge">●</span>
+          }
+        </button>
+      </div>
+    }
   </div>
 
   <!-- Filters -->
-  <div class="filter-panel" *ngIf="showFilters && (hasBancoSelected$ | async)">
-    <div class="filter-row">
-      <div class="filter-field">
-        <label class="filter-label">Mês</label>
-        <app-select [(ngModel)]="selectedMonth" [options]="monthOptions"></app-select>
+  @if (showFilters && (hasBancoSelected$ | async)) {
+    <div class="filter-panel">
+      <div class="filter-row">
+        <div class="filter-field">
+          <label class="filter-label">Mês</label>
+          <app-select [(ngModel)]="selectedMonth" [options]="monthOptions"></app-select>
+        </div>
+        <div class="filter-field">
+          <label class="filter-label">Ano</label>
+          <app-select [(ngModel)]="selectedYear" [options]="yearOptions"></app-select>
+        </div>
       </div>
-      <div class="filter-field">
-        <label class="filter-label">Ano</label>
-        <app-select [(ngModel)]="selectedYear" [options]="yearOptions"></app-select>
+      <div class="filter-actions">
+        <button class="btn-secondary" (click)="clearFilters()">Limpar</button>
+        <button (click)="applyFilters()">Aplicar</button>
       </div>
     </div>
-    <div class="filter-actions">
-      <button class="btn-secondary" (click)="clearFilters()">Limpar</button>
-      <button (click)="applyFilters()">Aplicar</button>
-    </div>
-  </div>
+  }
 
-  <ng-container *ngIf="(hasBancoSelected$ | async); else noBancoTemplate">
+  @if ((hasBancoSelected$ | async)) {
     <!-- Loading State -->
-    <div *ngIf="isLoading$ | async" class="loading-spinner">
-      A carregar dados...
-    </div>
-
+    @if (isLoading$ | async) {
+      <div class="loading-spinner">
+        A carregar dados...
+      </div>
+    }
     <!-- Data Loaded State -->
-    <ng-container *ngIf="!(isLoading$ | async) && (estatisticas$ | async) as stats; else noData">
-
+    @if (!(isLoading$ | async) && (estatisticas$ | async); as stats) {
       <div class="first-row">
         <!-- Total Entradas -->
         <div class="card">
@@ -52,7 +62,6 @@
             <span class="resumo-value text-positive">+{{ stats.cashflowMensal.totalIn | number:'1.2-2' }} €</span>
           </div>
         </div>
-
         <!-- Total Saídas -->
         <div class="card">
           <app-icon name="ArrowDownLeft" [size]="48" class="saidas-icon"></app-icon>
@@ -61,132 +70,140 @@
             <span class="resumo-value text-negative">-{{ stats.cashflowMensal.totalOut | number:'1.2-2' }} €</span>
           </div>
         </div>
-
         <!-- Balanço Líquido -->
         <div class="card">
           <app-icon name="Wallet" [size]="48" class="balanco-icon"></app-icon>
           <div class="resumo-financeiro">
             <p class="resumo-label">Balanço Líquido</p>
             <span class="resumo-value"
-                  [ngClass]="stats.cashflowMensal.netBalance >= 0 ? 'text-positive' : 'text-negative'">
-              <span *ngIf="stats.cashflowMensal.netBalance > 0">+</span>
+              [ngClass]="stats.cashflowMensal.netBalance >= 0 ? 'text-positive' : 'text-negative'">
+              @if (stats.cashflowMensal.netBalance > 0) {
+                <span>+</span>
+              }
               {{ stats.cashflowMensal.netBalance | number:'1.2-2' }} €
             </span>
           </div>
         </div>
       </div>
-
       <div class="charts-grid">
         <!-- Gastos: "Por grupo" (com detalhe do grupo) / "Por categoria" -->
-        <div class="chart-card" *ngIf="{ vista: vista$ | async, grupos: (gastosPorGrupo$ | async) ?? [], detalhe: detalheGrupo$ | async } as g">
-          <div class="chart-card-header">
-            <h3 class="chart-title">{{ g.vista === 'categoria' ? 'Gastos por Categoria' : 'Gastos por Grupo' }}</h3>
-            <div class="vista-toggle" role="group" aria-label="Agrupar gastos">
-              <button type="button" class="vista-btn" [class.active]="g.vista === 'grupo'"
+        @if ({ vista: vista$ | async, grupos: (gastosPorGrupo$ | async) ?? [], detalhe: detalheGrupo$ | async }; as g) {
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <h3 class="chart-title">{{ g.vista === 'categoria' ? 'Gastos por Categoria' : 'Gastos por Grupo' }}</h3>
+              <div class="vista-toggle" role="group" aria-label="Agrupar gastos">
+                <button type="button" class="vista-btn" [class.active]="g.vista === 'grupo'"
                 [attr.aria-pressed]="g.vista === 'grupo'" (click)="vm.setVista('grupo')">Por grupo</button>
-              <button type="button" class="vista-btn" [class.active]="g.vista === 'categoria'"
+                <button type="button" class="vista-btn" [class.active]="g.vista === 'categoria'"
                 [attr.aria-pressed]="g.vista === 'categoria'" (click)="vm.setVista('categoria')">Por categoria</button>
-            </div>
-          </div>
-
-          <!-- Por categoria: o donut de sempre -->
-          <div *ngIf="g.vista === 'categoria'" class="chart-wrapper">
-            <ngx-charts-pie-chart
-              [results]="pieChartData$ | async"
-              [customColors]="(pieChartColors$ | async) ?? []"
-              [tooltipText]="tooltipEuro"
-              [legend]="false"
-              [labels]="false"
-              [doughnut]="true"
-              [arcWidth]="0.5">
-            </ngx-charts-pie-chart>
-          </div>
-          <ul *ngIf="g.vista === 'categoria'" class="grupos-legend">
-            <li *ngFor="let linha of (legendaCategorias$ | async) ?? []" class="grupo-legend-row grupo-legend-row--estatica">
-              <span class="grupo-legend-dot" [style.background]="linha.cor"></span>
-              <span class="grupo-legend-nome">{{ linha.icon }} {{ linha.nome }}</span>
-              <span class="grupo-legend-valor">{{ linha.valor | number:'1.2-2' }} €</span>
-              <span class="grupo-legend-pct">{{ linha.percentagem | number:'1.0-1' }}%</span>
-            </li>
-          </ul>
-
-          <!-- Por grupo: uma fatia por grupo, na cor do grupo; clicar abre o detalhe -->
-          <ng-container *ngIf="g.vista === 'grupo' && !g.detalhe">
-            <div class="chart-wrapper">
-              <ngx-charts-pie-chart
-                [results]="pieGruposData$ | async"
-                [customColors]="(pieGruposColors$ | async) ?? []"
-                [tooltipText]="tooltipEuro"
-                [legend]="false"
-                [labels]="false"
-                [doughnut]="true"
-                [arcWidth]="0.5"
-                (select)="onSelectGrupo($event, g.grupos)">
-              </ngx-charts-pie-chart>
-            </div>
-            <ul class="grupos-legend">
-              <li *ngFor="let grupo of g.grupos">
-                <button type="button" class="grupo-legend-row" (click)="vm.abrirGrupo(grupo.chave)"
-                  [attr.aria-label]="'Ver o detalhe do grupo ' + grupo.nome">
-                  <span class="grupo-legend-dot" [style.background]="grupo.cor"></span>
-                  <span class="grupo-legend-nome">{{ grupo.nome }}</span>
-                  <span class="grupo-legend-valor">{{ grupo.total | number:'1.2-2' }} €</span>
-                  <span class="grupo-legend-pct">{{ grupo.percentagem | number:'1.0-1' }}%</span>
-                </button>
-              </li>
-            </ul>
-          </ng-container>
-
-          <!-- Detalhe do grupo -->
-          <div *ngIf="g.vista === 'grupo' && g.detalhe as detalhe" class="grupo-detalhe">
-            <div class="grupo-detalhe-header">
-              <button type="button" class="btn-secondary voltar-btn" (click)="vm.voltar()">
-                <app-icon name="ArrowLeft" [size]="16"></app-icon>
-                <span>Voltar</span>
-              </button>
-              <div class="grupo-detalhe-resumo">
-                <span class="grupo-detalhe-nome">{{ detalhe.nome }}</span>
-                <span class="grupo-detalhe-total">{{ detalhe.total | number:'1.2-2' }} €</span>
-                <span class="grupo-detalhe-pct">{{ detalhe.percentagem | number:'1.0-1' }}% do total de gastos</span>
               </div>
             </div>
-
-            <div class="chart-wrapper chart-wrapper--detalhe">
-              <ngx-charts-pie-chart
-                [results]="pieDetalheData$ | async"
-                [customColors]="(pieDetalheColors$ | async) ?? []"
-                [tooltipText]="tooltipEuro"
-                [legend]="false"
-                [labels]="false"
-                [doughnut]="true"
-                [arcWidth]="0.5">
-              </ngx-charts-pie-chart>
-            </div>
-
-            <table class="grupo-detalhe-tabela">
-              <thead>
-                <tr>
-                  <th scope="col">Categoria</th>
-                  <th scope="col" class="num">Valor</th>
-                  <th scope="col" class="num">% do grupo</th>
-                  <th scope="col" class="num">Transações</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let c of detalhe.categorias; let i = index">
-                  <td class="detalhe-categoria">
-                    <span class="grupo-legend-dot" [style.background]="corDetalhe(i)"></span>
-                    <span>{{ c.icon }} {{ c.nome }}</span>
-                  </td>
-                  <td class="num">{{ c.valor | number:'1.2-2' }} €</td>
-                  <td class="num">{{ c.percentagem | number:'1.0-1' }}%</td>
-                  <td class="num">{{ c.numTransacoes }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <!-- Por categoria: o donut de sempre -->
+            @if (g.vista === 'categoria') {
+              <div class="chart-wrapper">
+                <ngx-charts-pie-chart
+                  [results]="pieChartData$ | async"
+                  [customColors]="(pieChartColors$ | async) ?? []"
+                  [tooltipText]="tooltipEuro"
+                  [legend]="false"
+                  [labels]="false"
+                  [doughnut]="true"
+                  [arcWidth]="0.5">
+                </ngx-charts-pie-chart>
+              </div>
+            }
+            @if (g.vista === 'categoria') {
+              <ul class="grupos-legend">
+                @for (linha of (legendaCategorias$ | async) ?? []; track linha) {
+                  <li class="grupo-legend-row grupo-legend-row--estatica">
+                    <span class="grupo-legend-dot" [style.background]="linha.cor"></span>
+                    <span class="grupo-legend-nome">{{ linha.icon }} {{ linha.nome }}</span>
+                    <span class="grupo-legend-valor">{{ linha.valor | number:'1.2-2' }} €</span>
+                    <span class="grupo-legend-pct">{{ linha.percentagem | number:'1.0-1' }}%</span>
+                  </li>
+                }
+              </ul>
+            }
+            <!-- Por grupo: uma fatia por grupo, na cor do grupo; clicar abre o detalhe -->
+            @if (g.vista === 'grupo' && !g.detalhe) {
+              <div class="chart-wrapper">
+                <ngx-charts-pie-chart
+                  [results]="pieGruposData$ | async"
+                  [customColors]="(pieGruposColors$ | async) ?? []"
+                  [tooltipText]="tooltipEuro"
+                  [legend]="false"
+                  [labels]="false"
+                  [doughnut]="true"
+                  [arcWidth]="0.5"
+                  (select)="onSelectGrupo($event, g.grupos)">
+                </ngx-charts-pie-chart>
+              </div>
+              <ul class="grupos-legend">
+                @for (grupo of g.grupos; track grupo) {
+                  <li>
+                    <button type="button" class="grupo-legend-row" (click)="vm.abrirGrupo(grupo.chave)"
+                      [attr.aria-label]="'Ver o detalhe do grupo ' + grupo.nome">
+                      <span class="grupo-legend-dot" [style.background]="grupo.cor"></span>
+                      <span class="grupo-legend-nome">{{ grupo.nome }}</span>
+                      <span class="grupo-legend-valor">{{ grupo.total | number:'1.2-2' }} €</span>
+                      <span class="grupo-legend-pct">{{ grupo.percentagem | number:'1.0-1' }}%</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <!-- Detalhe do grupo -->
+            @if (g.vista === 'grupo' && g.detalhe; as detalhe) {
+              <div class="grupo-detalhe">
+                <div class="grupo-detalhe-header">
+                  <button type="button" class="btn-secondary voltar-btn" (click)="vm.voltar()">
+                    <app-icon name="ArrowLeft" [size]="16"></app-icon>
+                    <span>Voltar</span>
+                  </button>
+                  <div class="grupo-detalhe-resumo">
+                    <span class="grupo-detalhe-nome">{{ detalhe.nome }}</span>
+                    <span class="grupo-detalhe-total">{{ detalhe.total | number:'1.2-2' }} €</span>
+                    <span class="grupo-detalhe-pct">{{ detalhe.percentagem | number:'1.0-1' }}% do total de gastos</span>
+                  </div>
+                </div>
+                <div class="chart-wrapper chart-wrapper--detalhe">
+                  <ngx-charts-pie-chart
+                    [results]="pieDetalheData$ | async"
+                    [customColors]="(pieDetalheColors$ | async) ?? []"
+                    [tooltipText]="tooltipEuro"
+                    [legend]="false"
+                    [labels]="false"
+                    [doughnut]="true"
+                    [arcWidth]="0.5">
+                  </ngx-charts-pie-chart>
+                </div>
+                <table class="grupo-detalhe-tabela">
+                  <thead>
+                    <tr>
+                      <th scope="col">Categoria</th>
+                      <th scope="col" class="num">Valor</th>
+                      <th scope="col" class="num">% do grupo</th>
+                      <th scope="col" class="num">Transações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of detalhe.categorias; track c; let i = $index) {
+                      <tr>
+                        <td class="detalhe-categoria">
+                          <span class="grupo-legend-dot" [style.background]="corDetalhe(i)"></span>
+                          <span>{{ c.icon }} {{ c.nome }}</span>
+                        </td>
+                        <td class="num">{{ c.valor | number:'1.2-2' }} €</td>
+                        <td class="num">{{ c.percentagem | number:'1.0-1' }}%</td>
+                        <td class="num">{{ c.numTransacoes }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
           </div>
-        </div>
-
+        }
         <!-- Evolução de Gastos Diários (Line Chart) -->
         <div class="chart-card">
           <h3 class="chart-title">Evolução de Gastos Diários</h3>
@@ -204,96 +221,99 @@
           </div>
         </div>
       </div>
-    </ng-container>
-
-    <ng-template #noData>
-      <div class="empty-state" *ngIf="!(isLoading$ | async)">
-        Sem dados de estatísticas para mostrar.
-      </div>
-    </ng-template>
-
-  </ng-container>
-
-  <!-- Sugestão automática de categorias: últimos 12 meses, todas as contas (sem banco nem filtros) -->
-  <div class="chart-card metricas-sugestao" *ngIf="(isLoadingMetricas$ | async) || (metricasSugestao$ | async)">
-    <h3 class="chart-title">
-      Sugestão automática de categorias
-      <span class="chart-subtitle">últimos 12 meses, todas as contas</span>
-    </h3>
-
-    <div *ngIf="isLoadingMetricas$ | async" class="loading-spinner">
-      A carregar dados...
-    </div>
-
-    <ng-container *ngIf="!(isLoadingMetricas$ | async) && (metricasSugestao$ | async) as metricas">
-      <div *ngIf="metricas.total.sugestoes === 0" class="empty-state">
-        Não há transações com sugestão automática nos últimos 12 meses.
-      </div>
-
-      <ng-container *ngIf="metricas.total.sugestoes > 0">
-        <div class="metricas-resumo">
-          <div class="metricas-numero">
-            <p class="resumo-label">Sugestões feitas</p>
-            <span class="resumo-value">{{ metricas.total.sugestoes }}</span>
-          </div>
-          <div class="metricas-numero">
-            <p class="resumo-label">Sugestões aceites</p>
-            <span class="resumo-value">{{ metricas.total.aceites }}</span>
-          </div>
-          <div class="metricas-numero">
-            <p class="resumo-label">Taxa de acerto</p>
-            <span class="resumo-value">{{ metricas.total.taxaAcerto === null ? '—' : (metricas.total.taxaAcerto * 100 | number:'1.0-0') + '%' }}</span>
-          </div>
+    } @else {
+      @if (!(isLoading$ | async)) {
+        <div class="empty-state">
+          Sem dados de estatísticas para mostrar.
         </div>
-
-        <div class="metricas-detalhe">
-          <table class="grupo-detalhe-tabela">
-            <thead>
-              <tr>
-                <th scope="col">Origem</th>
-                <th scope="col" class="num">Sugestões</th>
-                <th scope="col" class="num">Aceites</th>
-                <th scope="col" class="num">Taxa</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let o of metricas.porOrigem">
-                <td>{{ rotuloOrigem[o.origem] }}</td>
-                <td class="num">{{ o.sugestoes }}</td>
-                <td class="num">{{ o.aceites }}</td>
-                <td class="num">{{ o.taxaAcerto === null ? '—' : (o.taxaAcerto * 100 | number:'1.0-0') + '%' }}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="chart-wrapper">
-            <ngx-charts-bar-vertical
-              [results]="(metricasChartData$ | async) ?? []"
-              [xAxis]="true"
-              [yAxis]="true"
-              [showXAxisLabel]="true"
-              [showYAxisLabel]="true"
-              [yScaleMax]="100"
-              xAxisLabel="Mês"
-              yAxisLabel="Taxa de acerto (%)">
-              <ng-template #tooltipTemplate let-model="model">
-                <span class="tooltip-label">{{ model.name }}</span>
-                <span class="tooltip-val">{{ model.extra?.detalhe }}</span>
-              </ng-template>
-            </ngx-charts-bar-vertical>
-          </div>
-          <p *ngIf="mesesSemSugestoes$ | async as meses" class="metricas-nota">
-            Meses sem sugestões (não contam como 0%): {{ meses }}
-          </p>
-        </div>
-      </ng-container>
-    </ng-container>
-  </div>
-
-  <ng-template #noBancoTemplate>
+      }
+    }
+  } @else {
     <div class="empty-state">
       Selecione um banco na lista lateral para ver as estatísticas.
     </div>
-  </ng-template>
+  }
+
+  <!-- Sugestão automática de categorias: últimos 12 meses, todas as contas (sem banco nem filtros) -->
+  @if ((isLoadingMetricas$ | async) || (metricasSugestao$ | async)) {
+    <div class="chart-card metricas-sugestao">
+      <h3 class="chart-title">
+        Sugestão automática de categorias
+        <span class="chart-subtitle">últimos 12 meses, todas as contas</span>
+      </h3>
+      @if (isLoadingMetricas$ | async) {
+        <div class="loading-spinner">
+          A carregar dados...
+        </div>
+      }
+      @if (!(isLoadingMetricas$ | async) && (metricasSugestao$ | async); as metricas) {
+        @if (metricas.total.sugestoes === 0) {
+          <div class="empty-state">
+            Não há transações com sugestão automática nos últimos 12 meses.
+          </div>
+        }
+        @if (metricas.total.sugestoes > 0) {
+          <div class="metricas-resumo">
+            <div class="metricas-numero">
+              <p class="resumo-label">Sugestões feitas</p>
+              <span class="resumo-value">{{ metricas.total.sugestoes }}</span>
+            </div>
+            <div class="metricas-numero">
+              <p class="resumo-label">Sugestões aceites</p>
+              <span class="resumo-value">{{ metricas.total.aceites }}</span>
+            </div>
+            <div class="metricas-numero">
+              <p class="resumo-label">Taxa de acerto</p>
+              <span class="resumo-value">{{ metricas.total.taxaAcerto === null ? '—' : (metricas.total.taxaAcerto * 100 | number:'1.0-0') + '%' }}</span>
+            </div>
+          </div>
+          <div class="metricas-detalhe">
+            <table class="grupo-detalhe-tabela">
+              <thead>
+                <tr>
+                  <th scope="col">Origem</th>
+                  <th scope="col" class="num">Sugestões</th>
+                  <th scope="col" class="num">Aceites</th>
+                  <th scope="col" class="num">Taxa</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (o of metricas.porOrigem; track o) {
+                  <tr>
+                    <td>{{ rotuloOrigem[o.origem] }}</td>
+                    <td class="num">{{ o.sugestoes }}</td>
+                    <td class="num">{{ o.aceites }}</td>
+                    <td class="num">{{ o.taxaAcerto === null ? '—' : (o.taxaAcerto * 100 | number:'1.0-0') + '%' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <div class="chart-wrapper">
+              <ngx-charts-bar-vertical
+                [results]="(metricasChartData$ | async) ?? []"
+                [xAxis]="true"
+                [yAxis]="true"
+                [showXAxisLabel]="true"
+                [showYAxisLabel]="true"
+                [yScaleMax]="100"
+                xAxisLabel="Mês"
+                yAxisLabel="Taxa de acerto (%)">
+                <ng-template #tooltipTemplate let-model="model">
+                  <span class="tooltip-label">{{ model.name }}</span>
+                  <span class="tooltip-val">{{ model.extra?.detalhe }}</span>
+                </ng-template>
+              </ngx-charts-bar-vertical>
+            </div>
+            @if (mesesSemSugestoes$ | async; as meses) {
+              <p class="metricas-nota">
+                Meses sem sugestões (não contam como 0%): {{ meses }}
+              </p>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+
 
 </section>

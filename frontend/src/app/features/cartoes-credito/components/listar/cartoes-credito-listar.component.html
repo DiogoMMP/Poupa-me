@@ -2,85 +2,88 @@
   <div class="page-header">
     <h1 class="page-title">Cartões de Crédito</h1>
 
-    <div class="page-actions" *ngIf="hasBancoSelected">
-      <button routerLink="/cartoes-credito/criar">
-        <app-icon name="Plus" [size]="24" class="svg-icon"></app-icon>
-        <span>Criar Cartão</span>
-      </button>
-    </div>
+    @if (hasBancoSelected) {
+      <div class="page-actions">
+        <button routerLink="/cartoes-credito/criar">
+          <app-icon name="Plus" [size]="24" class="svg-icon"></app-icon>
+          <span>Criar Cartão</span>
+        </button>
+      </div>
+    }
   </div>
 
-  <div *ngIf="isLoading$ | async" class="loading-state">A carregar...</div>
+  @if (isLoading$ | async) {
+    <div class="loading-state">A carregar...</div>
+  }
 
-  <div *ngIf="!(isLoading$ | async)" class="content-container">
-    <ng-container *ngIf="(cartoes$ | async) as cartoes">
-      <div *ngIf="cartoes.length === 0" class="empty-state">
-        <p>Não existem cartões para o banco selecionado.</p>
-      </div>
-
-      <div *ngIf="cartoes.length > 0" class="cards-grid">
-        <div *ngFor="let cartao of cartoes" class="card card--hover">
-          <div class="card-icon-wrapper">
-            <div class="card-icon card-icon--circle">{{ cartao.icon }}</div>
+  @if (!(isLoading$ | async)) {
+    <div class="content-container">
+      @if ((cartoes$ | async); as cartoes) {
+        @if (cartoes.length === 0) {
+          <div class="empty-state">
+            <p>Não existem cartões para o banco selecionado.</p>
           </div>
-
-          <div class="card-content">
-            <h3 class="card-title">{{ cartao.nome }}</h3>
-
-            <!-- Credit limit and used amount -->
-            <p class="card-value">{{ cartao.saldoUtilizado.valor | number:'1.2-2' }} {{ cartao.saldoUtilizado.moeda === 'EUR' ? '€' : cartao.saldoUtilizado.moeda }}</p>
-
-            <!-- Progress bar showing credit usage -->
-            <div class="progress-bar">
-              <div class="progress-bar__fill"
-                   [class.progress-bar__fill--warning]="vm.getPercentagemUtilizada(cartao) >= 70 && vm.getPercentagemUtilizada(cartao) < 90"
-                   [class.progress-bar__fill--danger]="vm.getPercentagemUtilizada(cartao) >= 90"
-                   [style.width.%]="vm.getPercentagemUtilizada(cartao)"></div>
-            </div>
-            <small class="text-muted">{{ vm.getPercentagemUtilizada(cartao) | number:'1.0-0' }}% utilizado</small>
-
-            <!-- Card details: period and payment account -->
-            <div class="card-details">
-              <small><b>Período:</b> {{ vm.formatDate(cartao.periodo.dataInicio) }} - {{ vm.formatDate(cartao.periodo.dataFim) }}</small>
-              <small><b>Conta de Pagamento:</b> {{ cartao.contaPagamentoNome || '-' }}</small>
-            </div>
-          </div>
-
-          <div class="card-actions">
-            <button [routerLink]="['/cartoes-credito/editar', cartao.id]" class="btn-action">
-              <app-icon name="Pencil" [size]="24" class="svg-icon"></app-icon>
-              <span>Editar</span>
-            </button>
-
-            <!-- Admin-only info and actions placed under the edit button -->
-            <ng-container *ngIf="auth.user()?.role === 'Admin'">
-              <div class="card-details admin-section">
-                <small><b>Utilizador:</b> {{ vm.formatEntityReference(cartao.user) }}</small>
-                <small><b>Banco:</b> {{ vm.formatEntityReference(cartao.banco) }}</small>
+        }
+        @if (cartoes.length > 0) {
+          <div class="cards-grid">
+            @for (cartao of cartoes; track cartao) {
+              <div class="card card--hover">
+                <div class="card-icon-wrapper">
+                  <div class="card-icon card-icon--circle">{{ cartao.icon }}</div>
+                </div>
+                <div class="card-content">
+                  <h3 class="card-title">{{ cartao.nome }}</h3>
+                  <!-- Credit limit and used amount -->
+                  <p class="card-value">{{ cartao.saldoUtilizado.valor | number:'1.2-2' }} {{ cartao.saldoUtilizado.moeda === 'EUR' ? '€' : cartao.saldoUtilizado.moeda }}</p>
+                  <!-- Progress bar showing credit usage -->
+                  <div class="progress-bar">
+                    <div class="progress-bar__fill"
+                      [class.progress-bar__fill--warning]="vm.getPercentagemUtilizada(cartao) >= 70 && vm.getPercentagemUtilizada(cartao) < 90"
+                      [class.progress-bar__fill--danger]="vm.getPercentagemUtilizada(cartao) >= 90"
+                    [style.width.%]="vm.getPercentagemUtilizada(cartao)"></div>
+                  </div>
+                  <small class="text-muted">{{ vm.getPercentagemUtilizada(cartao) | number:'1.0-0' }}% utilizado</small>
+                  <!-- Card details: period and payment account -->
+                  <div class="card-details">
+                    <small><b>Período:</b> {{ vm.formatDate(cartao.periodo.dataInicio) }} - {{ vm.formatDate(cartao.periodo.dataFim) }}</small>
+                    <small><b>Conta de Pagamento:</b> {{ cartao.contaPagamentoNome || '-' }}</small>
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button [routerLink]="['/cartoes-credito/editar', cartao.id]" class="btn-action">
+                    <app-icon name="Pencil" [size]="24" class="svg-icon"></app-icon>
+                    <span>Editar</span>
+                  </button>
+                  <!-- Admin-only info and actions placed under the edit button -->
+                  @if (auth.user()?.role === 'Admin') {
+                    <div class="card-details admin-section">
+                      <small><b>Utilizador:</b> {{ vm.formatEntityReference(cartao.user) }}</small>
+                      <small><b>Banco:</b> {{ vm.formatEntityReference(cartao.banco) }}</small>
+                    </div>
+                    <button (click)="vm.deleteCartao(cartao.id)" class="btn-delete">
+                      <app-icon name="Trash" [size]="24" class="svg-icon"></app-icon>
+                      <span>Eliminar</span>
+                    </button>
+                  }
+                </div>
+                <div class="card-content-pagar">
+                  <!-- Valor a Pagar label -->
+                  <div class="card-details">
+                    <small><b>Valor a Pagar:</b> {{ vm.getValorAPagar(cartao.id) | number:'1.2-2' }} {{ cartao.saldoUtilizado.moeda === 'EUR' ? '€' : cartao.saldoUtilizado.moeda }}</small>
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button [routerLink]="['/cartoes-credito/pagar', cartao.id]" class="btn-pay">
+                    <app-icon name="CreditCard" [size]="24" class="svg-icon"></app-icon>
+                    <span>Pagar Cartão</span>
+                  </button>
+                </div>
               </div>
-              <button (click)="vm.deleteCartao(cartao.id)" class="btn-delete">
-                <app-icon name="Trash" [size]="24" class="svg-icon"></app-icon>
-                <span>Eliminar</span>
-              </button>
-            </ng-container>
+            }
           </div>
-
-          <div class="card-content-pagar">
-            <!-- Valor a Pagar label -->
-            <div class="card-details">
-              <small><b>Valor a Pagar:</b> {{ vm.getValorAPagar(cartao.id) | number:'1.2-2' }} {{ cartao.saldoUtilizado.moeda === 'EUR' ? '€' : cartao.saldoUtilizado.moeda }}</small>
-            </div>
-          </div>
-
-          <div class="card-actions">
-            <button [routerLink]="['/cartoes-credito/pagar', cartao.id]" class="btn-pay">
-              <app-icon name="CreditCard" [size]="24" class="svg-icon"></app-icon>
-              <span>Pagar Cartão</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </ng-container>
-  </div>
+        }
+      }
+    </div>
+  }
 
 </div>

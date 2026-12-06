@@ -1,7 +1,7 @@
 import {
   Component, ChangeDetectionStrategy, Input, forwardRef, signal, computed, ElementRef, QueryList, ViewChildren
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CHAVES_CORES_GRUPO, CorGrupo, corGrupoHex } from '../../../../shared/constants/cores-grupo';
 
@@ -15,7 +15,7 @@ import { CHAVES_CORES_GRUPO, CorGrupo, corGrupoHex } from '../../../../shared/co
 @Component({
   selector: 'app-cor-grupo-picker',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './cor-grupo-picker.component.html',
   styleUrls: ['./cor-grupo-picker.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

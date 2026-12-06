@@ -1,43 +1,59 @@
 <div class="transacao-item card">
   <!-- Icon -->
-  <app-icon *ngIf="iconOverride === 'concluido'" name="CircleCheck" [size]="24" class="transacao-icon concluido-icon"></app-icon>
-  <app-icon *ngIf="iconOverride !== 'concluido' && isPositive" name="ArrowUpRight" [size]="24" class="transacao-icon entradas-icon"></app-icon>
-  <app-icon *ngIf="iconOverride !== 'concluido' && !isPositive" name="ArrowDownLeft" [size]="24" class="transacao-icon saidas-icon"></app-icon>
+  @if (iconOverride === 'concluido') {
+    <app-icon name="CircleCheck" [size]="24" class="transacao-icon concluido-icon"></app-icon>
+  }
+  @if (iconOverride !== 'concluido' && isPositive) {
+    <app-icon name="ArrowUpRight" [size]="24" class="transacao-icon entradas-icon"></app-icon>
+  }
+  @if (iconOverride !== 'concluido' && !isPositive) {
+    <app-icon name="ArrowDownLeft" [size]="24" class="transacao-icon saidas-icon"></app-icon>
+  }
 
   <div class="transacao-details">
     <p class="transacao-descricao text-large">{{ transacao.descricao }}</p>
     <span class="transacao-meta text-muted text-small">
       {{ transacao.categoria.icon }} {{ transacao.categoria.nome }}
-      <span *ngIf="transacao.conta"> • {{ transacao.conta.nome }}</span>
-      <span *ngIf="transacao.cartaoCredito"> • {{ transacao.cartaoCredito.nome }}</span>
+      @if (transacao.conta) {
+        <span> • {{ transacao.conta.nome }}</span>
+      }
+      @if (transacao.cartaoCredito) {
+        <span> • {{ transacao.cartaoCredito.nome }}</span>
+      }
     </span>
 
     <!-- Actions (left) -->
-    <div class="transacao-actions" *ngIf="showActions">
-      <a class="btn-edit-small" [routerLink]="[editRoutePrefix, transacao.id]" title="Editar" aria-label="Editar transação">
-        <app-icon name="Pencil" [size]="16"></app-icon>
-      </a>
-      <button class="btn-delete-small" title="Eliminar" aria-label="Eliminar transação" (click)="onDelete()">
-        <app-icon name="Trash" [size]="16"></app-icon>
-      </button>
-      <button *ngIf="showConcluir" class="btn-concluir-small" title="Concluir" aria-label="Concluir transação" (click)="onConcluir()" [disabled]="isBusy">
-        <app-icon name="Check" [size]="16"></app-icon>
-      </button>
-    </div>
+    @if (showActions) {
+      <div class="transacao-actions">
+        <a class="btn-edit-small" [routerLink]="[editRoutePrefix, transacao.id]" title="Editar" aria-label="Editar transação">
+          <app-icon name="Pencil" [size]="16"></app-icon>
+        </a>
+        <button class="btn-delete-small" title="Eliminar" aria-label="Eliminar transação" (click)="onDelete()">
+          <app-icon name="Trash" [size]="16"></app-icon>
+        </button>
+        @if (showConcluir) {
+          <button class="btn-concluir-small" title="Concluir" aria-label="Concluir transação" (click)="onConcluir()" [disabled]="isBusy">
+            <app-icon name="Check" [size]="16"></app-icon>
+          </button>
+        }
+      </div>
+    }
   </div>
 
   <div class="transacao-values">
     <p class="transacao-valor text-large"
-       [class.text-positive]="isPositive"
-       [class.text-negative]="!isPositive">
+      [class.text-positive]="isPositive"
+      [class.text-negative]="!isPositive">
       {{ isPositive ? '+' : '-' }} {{ transacao.valor | number:'1.2-2' }} {{ transacao.moeda === 'EUR' ? '€' : transacao.moeda }}
     </p>
     <span class="transacao-data text-muted text-small">{{ formatData(transacao.dia, transacao.mes) }} {{ transacao.ano }}</span>
-    <span *ngIf="showStatus && transacao.status && transacao.tipo !== 'Entrada' && transacao.tipo !== 'Saída'"
-          class="status-badge"
-          [class.status-badge--pendente]="transacao.status === 'Pendente'"
-          [class.status-badge--concluido]="transacao.status === 'Concluído'">
-      {{ transacao.status }}
-    </span>
+    @if (showStatus && transacao.status && transacao.tipo !== 'Entrada' && transacao.tipo !== 'Saída') {
+      <span
+        class="status-badge"
+        [class.status-badge--pendente]="transacao.status === 'Pendente'"
+        [class.status-badge--concluido]="transacao.status === 'Concluído'">
+        {{ transacao.status }}
+      </span>
+    }
   </div>
 </div>

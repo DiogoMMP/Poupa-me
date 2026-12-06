@@ -15,81 +15,95 @@
     </div>
   </div>
 
-  <div class="loading-state" *ngIf="vm.isLoading$ | async">A carregar...</div>
+  @if (vm.isLoading$ | async) {
+    <div class="loading-state">A carregar...</div>
+  }
 
   <!-- ══════════ SEM VALOR — Despesas recorrentes por configurar ══════════ -->
 
   <!-- Despesas Semanais -->
-  <ng-container *ngIf="vm.despesasSemValorSemanal$ | async as semValor">
-    <div class="sem-valor-section" *ngIf="semValor.length > 0">
-      <p class="sem-valor-label">Despesas Semanais</p>
-      <div class="sem-valor-list">
-        <button
-          *ngFor="let d of semValor"
-          class="sem-valor-btn"
-          (click)="onDespesaSemValorClick(d)"
-          [title]="d.nome"
-        >
-          <span class="sem-valor-icon">{{ d.icon }}</span>
-          <span class="sem-valor-nome">{{ d.nome }}</span>
-        </button>
+  @if (vm.despesasSemValorSemanal$ | async; as semValor) {
+    @if (semValor.length > 0) {
+      <div class="sem-valor-section">
+        <p class="sem-valor-label">Despesas Semanais</p>
+        <div class="sem-valor-list">
+          @for (d of semValor; track d) {
+            <button
+              class="sem-valor-btn"
+              (click)="onDespesaSemValorClick(d)"
+              [title]="d.nome"
+              >
+              <span class="sem-valor-icon">{{ d.icon }}</span>
+              <span class="sem-valor-nome">{{ d.nome }}</span>
+            </button>
+          }
+        </div>
       </div>
-    </div>
-  </ng-container>
+    }
+  }
 
   <!-- Despesas Mensais -->
-  <ng-container *ngIf="vm.despesasSemValorMensal$ | async as semValor">
-    <div class="sem-valor-section" *ngIf="semValor.length > 0">
-      <p class="sem-valor-label">Despesas Mensais</p>
-      <div class="sem-valor-list">
-        <button
-          *ngFor="let d of semValor"
-          class="sem-valor-btn"
-          (click)="onDespesaSemValorClick(d)"
-          [title]="d.nome"
-        >
-          <span class="sem-valor-icon">{{ d.icon }}</span>
-          <span class="sem-valor-nome">{{ d.nome }}</span>
-        </button>
+  @if (vm.despesasSemValorMensal$ | async; as semValor) {
+    @if (semValor.length > 0) {
+      <div class="sem-valor-section">
+        <p class="sem-valor-label">Despesas Mensais</p>
+        <div class="sem-valor-list">
+          @for (d of semValor; track d) {
+            <button
+              class="sem-valor-btn"
+              (click)="onDespesaSemValorClick(d)"
+              [title]="d.nome"
+              >
+              <span class="sem-valor-icon">{{ d.icon }}</span>
+              <span class="sem-valor-nome">{{ d.nome }}</span>
+            </button>
+          }
+        </div>
       </div>
-    </div>
-  </ng-container>
+    }
+  }
 
   <!-- Despesas Anuais -->
-  <ng-container *ngIf="vm.despesasSemValorAnual$ | async as semValor">
-    <div class="sem-valor-section" *ngIf="semValor.length > 0">
-      <p class="sem-valor-label">Despesas Anuais</p>
-      <div class="sem-valor-list">
-        <button
-          *ngFor="let d of semValor"
-          class="sem-valor-btn"
-          (click)="onDespesaSemValorClick(d)"
-          [title]="d.nome"
-        >
-          <span class="sem-valor-icon">{{ d.icon }}</span>
-          <span class="sem-valor-nome">{{ d.nome }}</span>
-        </button>
+  @if (vm.despesasSemValorAnual$ | async; as semValor) {
+    @if (semValor.length > 0) {
+      <div class="sem-valor-section">
+        <p class="sem-valor-label">Despesas Anuais</p>
+        <div class="sem-valor-list">
+          @for (d of semValor; track d) {
+            <button
+              class="sem-valor-btn"
+              (click)="onDespesaSemValorClick(d)"
+              [title]="d.nome"
+              >
+              <span class="sem-valor-icon">{{ d.icon }}</span>
+              <span class="sem-valor-nome">{{ d.nome }}</span>
+            </button>
+          }
+        </div>
       </div>
-    </div>
-  </ng-container>
+    }
+  }
 
   <!-- Poupança -->
-  <ng-container *ngIf="vm.despesasSemValorPoupanca$ | async as semValor">
-    <div class="sem-valor-section" *ngIf="semValor.length > 0">
-      <p class="sem-valor-label">Poupança</p>
-      <div class="sem-valor-list">
-        <button
-          *ngFor="let d of semValor"
-          class="sem-valor-btn"
-          (click)="onDespesaSemValorClick(d)"
-          [title]="d.nome"
-        >
-          <span class="sem-valor-icon">{{ d.icon }}</span>
-          <span class="sem-valor-nome">{{ d.nome }}</span>
-        </button>
+  @if (vm.despesasSemValorPoupanca$ | async; as semValor) {
+    @if (semValor.length > 0) {
+      <div class="sem-valor-section">
+        <p class="sem-valor-label">Poupança</p>
+        <div class="sem-valor-list">
+          @for (d of semValor; track d) {
+            <button
+              class="sem-valor-btn"
+              (click)="onDespesaSemValorClick(d)"
+              [title]="d.nome"
+              >
+              <span class="sem-valor-icon">{{ d.icon }}</span>
+              <span class="sem-valor-nome">{{ d.nome }}</span>
+            </button>
+          }
+        </div>
       </div>
-    </div>
-  </ng-container>
+    }
+  }
 
   <div class="transacoes-layout">
 
@@ -102,91 +116,93 @@
           Pendentes
         </h3>
         <button class="filter-toggle-btn"
-                (click)="showPendenteFilters = !showPendenteFilters"
-                [class.active]="showPendenteFilters">
+          (click)="showPendenteFilters = !showPendenteFilters"
+          [class.active]="showPendenteFilters">
           <app-icon name="Filter" [size]="16"></app-icon>
           Filtros
-          <span class="filter-badge" *ngIf="hasActivePendenteFilters()">●</span>
+          @if (hasActivePendenteFilters()) {
+            <span class="filter-badge">●</span>
+          }
         </button>
       </div>
 
       <!-- Pendente Filters -->
-      <div class="filter-panel" *ngIf="showPendenteFilters">
-        <div class="filter-row">
-          <div class="filter-field">
-            <label class="filter-label">Categoria</label>
-            <app-select [(ngModel)]="pendenteFilterForm.categoriaId"
+      @if (showPendenteFilters) {
+        <div class="filter-panel">
+          <div class="filter-row">
+            <div class="filter-field">
+              <label class="filter-label">Categoria</label>
+              <app-select [(ngModel)]="pendenteFilterForm.categoriaId"
               [options]="(vm.categorias$ | async | toSelectOptions:true:'Todas')"></app-select>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <button class="btn-secondary" (click)="clearPendenteFilters()">Limpar</button>
+            <button (click)="applyPendenteFilters()">Aplicar</button>
           </div>
         </div>
-        <div class="filter-actions">
-          <button class="btn-secondary" (click)="clearPendenteFilters()">Limpar</button>
-          <button (click)="applyPendenteFilters()">Aplicar</button>
-        </div>
-      </div>
+      }
 
       <!-- Paged list -->
-      <ng-container *ngIf="vm.pendentes$ | async as all">
-        <div class="empty-state" *ngIf="all.length === 0 && !(vm.isLoading$ | async)">
-          Sem despesas pendentes.
-        </div>
-
-        <div class="transacoes-list">
-          <div *ngFor="let t of paginate(all, pendentePage)" class="transacao-item card">
-
-            <app-icon name="ArrowDownLeft" [size]="24" class="transacao-icon saidas-icon"></app-icon>
-
-            <div class="transacao-details">
-              <p class="transacao-descricao text-large">{{ t.descricao }}</p>
-              <span class="transacao-meta text-muted text-small">
-                {{ t.categoria.icon }} {{ t.categoria.nome }}
-                <span *ngIf="t.tipo"> • {{ t.tipo }}</span>
-              </span>
-
-              <!-- Actions (left) - same as transactions list -->
-              <div class="transacao-actions">
-                <a class="btn-edit-small" [routerLink]="['/despesas-recorrentes/editar-transacao', t.id]" title="Editar"
-                   aria-label="Editar transação">
-                  <app-icon name="Pencil" [size]="16"></app-icon>
-                </a>
-
-                <button class="btn-delete-small" title="Eliminar" aria-label="Eliminar transação"
-                        (click)="vm.deleteTransacao(t.id)">
-                  <app-icon name="Trash" [size]="16"></app-icon>
-                </button>
-
-                <button class="btn-concluir-small" title="Concluir" aria-label="Concluir transação"
-                        (click)="vm.concluirTransacao(t)" [disabled]="vm.isBusy(t.id)">
-                  <app-icon name="Check" [size]="16"></app-icon>
-                </button>
-              </div>
-
-            </div>
-
-            <div class="transacao-values">
-              <p class="transacao-valor text-large text-negative">
-                - {{ t.valor | number:'1.2-2' }} {{ t.moeda === 'EUR' ? '€' : t.moeda }}
-              </p>
-              <span class="transacao-data text-muted text-small">{{ formatData(t.dia, t.mes) }} {{ t.ano }}</span>
-              <span class="status-badge"
-                    [class.status-badge--pendente]="t.status === 'Pendente'"
-                    [class.status-badge--concluido]="t.status === 'Concluído'">
-                {{ t.status }}
-              </span>
-            </div>
-
+      @if (vm.pendentes$ | async; as all) {
+        @if (all.length === 0 && !(vm.isLoading$ | async)) {
+          <div class="empty-state">
+            Sem despesas pendentes.
           </div>
+        }
+        <div class="transacoes-list">
+          @for (t of paginate(all, pendentePage); track t) {
+            <div class="transacao-item card">
+              <app-icon name="ArrowDownLeft" [size]="24" class="transacao-icon saidas-icon"></app-icon>
+              <div class="transacao-details">
+                <p class="transacao-descricao text-large">{{ t.descricao }}</p>
+                <span class="transacao-meta text-muted text-small">
+                  {{ t.categoria.icon }} {{ t.categoria.nome }}
+                  @if (t.tipo) {
+                    <span> • {{ t.tipo }}</span>
+                  }
+                </span>
+                <!-- Actions (left) - same as transactions list -->
+                <div class="transacao-actions">
+                  <a class="btn-edit-small" [routerLink]="['/despesas-recorrentes/editar-transacao', t.id]" title="Editar"
+                    aria-label="Editar transação">
+                    <app-icon name="Pencil" [size]="16"></app-icon>
+                  </a>
+                  <button class="btn-delete-small" title="Eliminar" aria-label="Eliminar transação"
+                    (click)="vm.deleteTransacao(t.id)">
+                    <app-icon name="Trash" [size]="16"></app-icon>
+                  </button>
+                  <button class="btn-concluir-small" title="Concluir" aria-label="Concluir transação"
+                    (click)="vm.concluirTransacao(t)" [disabled]="vm.isBusy(t.id)">
+                    <app-icon name="Check" [size]="16"></app-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="transacao-values">
+                <p class="transacao-valor text-large text-negative">
+                  - {{ t.valor | number:'1.2-2' }} {{ t.moeda === 'EUR' ? '€' : t.moeda }}
+                </p>
+                <span class="transacao-data text-muted text-small">{{ formatData(t.dia, t.mes) }} {{ t.ano }}</span>
+                <span class="status-badge"
+                  [class.status-badge--pendente]="t.status === 'Pendente'"
+                  [class.status-badge--concluido]="t.status === 'Concluído'">
+                  {{ t.status }}
+                </span>
+              </div>
+            </div>
+          }
         </div>
-
-        <div class="pagination" *ngIf="totalPages(all) > 1">
-          <button class="pagination-btn" (click)="pendentePage = pendentePage - 1" [disabled]="pendentePage === 1">‹
-          </button>
-          <span class="pagination-info">{{ pendentePage }} / {{ totalPages(all) }}</span>
-          <button class="pagination-btn" (click)="pendentePage = pendentePage + 1"
-                  [disabled]="pendentePage === totalPages(all)">›
-          </button>
-        </div>
-      </ng-container>
+        @if (totalPages(all) > 1) {
+          <div class="pagination">
+            <button class="pagination-btn" (click)="pendentePage = pendentePage - 1" [disabled]="pendentePage === 1">‹
+            </button>
+            <span class="pagination-info">{{ pendentePage }} / {{ totalPages(all) }}</span>
+            <button class="pagination-btn" (click)="pendentePage = pendentePage + 1"
+              [disabled]="pendentePage === totalPages(all)">›
+            </button>
+          </div>
+        }
+      }
     </div>
 
     <!-- ══════════ RIGHT COLUMN — CONCLUÍDAS ══════════ -->
@@ -198,92 +214,95 @@
           Concluídas
         </h3>
         <button class="filter-toggle-btn"
-                (click)="showConcluidaFilters = !showConcluidaFilters"
-                [class.active]="showConcluidaFilters">
+          (click)="showConcluidaFilters = !showConcluidaFilters"
+          [class.active]="showConcluidaFilters">
           <app-icon name="Filter" [size]="16"></app-icon>
           Filtros
-          <span class="filter-badge" *ngIf="hasActiveConcluidaFilters()">●</span>
+          @if (hasActiveConcluidaFilters()) {
+            <span class="filter-badge">●</span>
+          }
         </button>
       </div>
 
       <!-- Concluída Filters -->
-      <div class="filter-panel" *ngIf="showConcluidaFilters">
-        <div class="filter-row">
-          <div class="filter-field">
-            <label class="filter-label">Categoria</label>
-            <app-select [(ngModel)]="concluidaFilterForm.categoriaId"
+      @if (showConcluidaFilters) {
+        <div class="filter-panel">
+          <div class="filter-row">
+            <div class="filter-field">
+              <label class="filter-label">Categoria</label>
+              <app-select [(ngModel)]="concluidaFilterForm.categoriaId"
               [options]="(vm.categorias$ | async | toSelectOptions:true:'Todas')"></app-select>
-          </div>
-          <div class="filter-field">
-            <label class="filter-label">Período</label>
-            <app-select [(ngModel)]="concluidaFilterForm.period"
+            </div>
+            <div class="filter-field">
+              <label class="filter-label">Período</label>
+              <app-select [(ngModel)]="concluidaFilterForm.period"
               [options]="(vm.PERIODS | toSelectOptions:true:'Qualquer período')"></app-select>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <button class="btn-secondary" (click)="clearConcluidaFilters()">Limpar</button>
+            <button (click)="applyConcluidaFilters()">Aplicar</button>
           </div>
         </div>
-        <div class="filter-actions">
-          <button class="btn-secondary" (click)="clearConcluidaFilters()">Limpar</button>
-          <button (click)="applyConcluidaFilters()">Aplicar</button>
-        </div>
-      </div>
+      }
 
       <!-- Paged list -->
-      <ng-container *ngIf="vm.concluidas$ | async as all">
-        <div class="empty-state" *ngIf="all.length === 0 && !(vm.isLoading$ | async)">
-          Sem despesas concluídas.
-        </div>
-
-        <div class="transacoes-list">
-          <div *ngFor="let t of paginate(all, concluidaPage)" class="transacao-item card">
-
-            <app-icon name="CircleCheck" [size]="24" class="transacao-icon concluido-icon"></app-icon>
-
-            <div class="transacao-details">
-              <p class="transacao-descricao text-large">{{ t.descricao }}</p>
-              <span class="transacao-meta text-muted text-small">
-                {{ t.categoria.icon }} {{ t.categoria.nome }}
-                <span *ngIf="t.tipo"> • {{ t.tipo }}</span>
-              </span>
-
-              <!-- Actions (left) for concluded items (no conclude button) -->
-              <div class="transacao-actions">
-                <a class="btn-edit-small" [routerLink]="['/despesas-recorrentes/editar-transacao', t.id]" title="Editar"
-                   aria-label="Editar transação">
-                  <app-icon name="Pencil" [size]="16"></app-icon>
-                </a>
-
-                <button class="btn-delete-small" title="Eliminar" aria-label="Eliminar transação"
-                        (click)="vm.deleteTransacao(t.id)">
-                  <app-icon name="Trash" [size]="16"></app-icon>
-                </button>
-              </div>
-
-            </div>
-
-            <div class="transacao-values">
-              <p class="transacao-valor text-large text-negative">
-                - {{ t.valor | number:'1.2-2' }} {{ t.moeda === 'EUR' ? '€' : t.moeda }}
-              </p>
-              <span class="transacao-data text-muted text-small">{{ formatData(t.dia, t.mes) }} {{ t.ano }}</span>
-              <span class="status-badge"
-                    [class.status-badge--pendente]="t.status === 'Pendente'"
-                    [class.status-badge--concluido]="t.status === 'Concluído'">
-                {{ t.status }}
-              </span>
-            </div>
-
+      @if (vm.concluidas$ | async; as all) {
+        @if (all.length === 0 && !(vm.isLoading$ | async)) {
+          <div class="empty-state">
+            Sem despesas concluídas.
           </div>
+        }
+        <div class="transacoes-list">
+          @for (t of paginate(all, concluidaPage); track t) {
+            <div class="transacao-item card">
+              <app-icon name="CircleCheck" [size]="24" class="transacao-icon concluido-icon"></app-icon>
+              <div class="transacao-details">
+                <p class="transacao-descricao text-large">{{ t.descricao }}</p>
+                <span class="transacao-meta text-muted text-small">
+                  {{ t.categoria.icon }} {{ t.categoria.nome }}
+                  @if (t.tipo) {
+                    <span> • {{ t.tipo }}</span>
+                  }
+                </span>
+                <!-- Actions (left) for concluded items (no conclude button) -->
+                <div class="transacao-actions">
+                  <a class="btn-edit-small" [routerLink]="['/despesas-recorrentes/editar-transacao', t.id]" title="Editar"
+                    aria-label="Editar transação">
+                    <app-icon name="Pencil" [size]="16"></app-icon>
+                  </a>
+                  <button class="btn-delete-small" title="Eliminar" aria-label="Eliminar transação"
+                    (click)="vm.deleteTransacao(t.id)">
+                    <app-icon name="Trash" [size]="16"></app-icon>
+                  </button>
+                </div>
+              </div>
+              <div class="transacao-values">
+                <p class="transacao-valor text-large text-negative">
+                  - {{ t.valor | number:'1.2-2' }} {{ t.moeda === 'EUR' ? '€' : t.moeda }}
+                </p>
+                <span class="transacao-data text-muted text-small">{{ formatData(t.dia, t.mes) }} {{ t.ano }}</span>
+                <span class="status-badge"
+                  [class.status-badge--pendente]="t.status === 'Pendente'"
+                  [class.status-badge--concluido]="t.status === 'Concluído'">
+                  {{ t.status }}
+                </span>
+              </div>
+            </div>
+          }
         </div>
-
-        <div class="pagination" *ngIf="totalPages(all) > 1">
-          <button class="pagination-btn" (click)="concluidaPage = concluidaPage - 1" [disabled]="concluidaPage === 1">
-            ‹
-          </button>
-          <span class="pagination-info">{{ concluidaPage }} / {{ totalPages(all) }}</span>
-          <button class="pagination-btn" (click)="concluidaPage = concluidaPage + 1"
-                  [disabled]="concluidaPage === totalPages(all)">›
-          </button>
-        </div>
-      </ng-container>
+        @if (totalPages(all) > 1) {
+          <div class="pagination">
+            <button class="pagination-btn" (click)="concluidaPage = concluidaPage - 1" [disabled]="concluidaPage === 1">
+              ‹
+            </button>
+            <span class="pagination-info">{{ concluidaPage }} / {{ totalPages(all) }}</span>
+            <button class="pagination-btn" (click)="concluidaPage = concluidaPage + 1"
+              [disabled]="concluidaPage === totalPages(all)">›
+            </button>
+          </div>
+        }
+      }
     </div>
 
   </div>

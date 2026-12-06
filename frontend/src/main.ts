@@ -1,7 +1,7 @@
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { APP_INITIALIZER, inject } from '@angular/core';
+import { APP_INITIALIZER, inject, provideZoneChangeDetection } from '@angular/core';
 import { AuthService } from './app/features/auth/services/auth.service';
 
 import { App } from './app/app';
@@ -15,6 +15,7 @@ function authInterceptor(req: any, next: any) {
 
 bootstrapApplication(App, {
   providers: [
+    provideZoneChangeDetection(),
     provideRouter(routes),
     provideHttpClient(
       withFetch(),

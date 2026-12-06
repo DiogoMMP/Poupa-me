@@ -1,20 +1,30 @@
 <section class="dashboard">
   <div class="dashboard_header">
-    <div class="boas-vindas" *ngIf="user() as u">
-      <h1 class="dashboard_title">{{ greeting() }}, {{ u.name }} 👋</h1>
-      <p *ngIf="hasBancoSelected$ | async">Aqui está como se encontram as suas finanças hoje.</p>
-      <p *ngIf="!(hasBancoSelected$ | async)">Seleciona um banco no menu lateral para ver o teu dashboard.</p>
-    </div>
+    @if (user(); as u) {
+      <div class="boas-vindas">
+        <h1 class="dashboard_title">{{ greeting() }}, {{ u.name }} 👋</h1>
+        @if (hasBancoSelected$ | async) {
+          <p>Aqui está como se encontram as suas finanças hoje.</p>
+        }
+        @if (!(hasBancoSelected$ | async)) {
+          <p>Seleciona um banco no menu lateral para ver o teu dashboard.</p>
+        }
+      </div>
+    }
 
-    <div class="page-actions" *ngIf="hasBancoSelected$ | async">
-      <app-nova-transacao-menu [showCartaoOptions]="!!(vm.cartoes$ | async)?.length"></app-nova-transacao-menu>
-    </div>
+    @if (hasBancoSelected$ | async) {
+      <div class="page-actions">
+        <app-nova-transacao-menu [showCartaoOptions]="!!(vm.cartoes$ | async)?.length"></app-nova-transacao-menu>
+      </div>
+    }
   </div>
 
-  <app-loading-coin *ngIf="(hasBancoSelected$ | async) && (vm.isLoading$ | async)" message="A carregar dashboard..."></app-loading-coin>
+  @if ((hasBancoSelected$ | async) && (vm.isLoading$ | async)) {
+    <app-loading-coin message="A carregar dashboard..."></app-loading-coin>
+  }
 
-  <div class="dashboard_content" *ngIf="(hasBancoSelected$ | async) && !(vm.isLoading$ | async)">
-
+  @if ((hasBancoSelected$ | async) && !(vm.isLoading$ | async)) {
+    <div class="dashboard_content">
       <!-- Single full-width summary card -->
       <div class="first-row card">
         <div class="dashboard_section">
@@ -22,85 +32,90 @@
           <div class="resumo-financeiro">
             <p class="resumo-label">Saldo Atual</p>
             <span class="resumo-value">
-              <ng-container *ngIf="dashboard$ | async as db; else noSaldo">{{ db.saldoGlobal | number:'1.2-2' }} €</ng-container>
-              <ng-template #noSaldo>-</ng-template>
+              @if (dashboard$ | async; as db) {
+                {{ db.saldoGlobal | number:'1.2-2' }} €
+              } @else {
+                -
+              }
             </span>
           </div>
         </div>
       </div>
-
       <!-- Contas Section -->
-      <div class="contas-row" *ngIf="contas$ | async as contas">
-        <div class="section-header">
-          <h3 class="section-title">Minhas Contas</h3>
-          <a class="link" routerLink="/contas">Ver mais</a>
-        </div>
-
-        <div class="contas-grid">
-          <div *ngFor="let conta of contas" class="conta-card card card--hover">
-            <div class="conta-icon-wrapper">
-              <div class="conta-icon">{{ conta.icon }}</div>
-            </div>
-            <div class="conta-info">
-              <h4 class="conta-nome">{{ conta.nome }}</h4>
-              <p class="conta-valor">{{ conta.saldo.valor | number:'1.2-2' }} {{ conta.saldo.moeda === 'EUR' ? '€' : conta.saldo.moeda }}</p>
-            </div>
+      @if (contas$ | async; as contas) {
+        <div class="contas-row">
+          <div class="section-header">
+            <h3 class="section-title">Minhas Contas</h3>
+            <a class="link" routerLink="/contas">Ver mais</a>
+          </div>
+          <div class="contas-grid">
+            @for (conta of contas; track conta) {
+              <div class="conta-card card card--hover">
+                <div class="conta-icon-wrapper">
+                  <div class="conta-icon">{{ conta.icon }}</div>
+                </div>
+                <div class="conta-info">
+                  <h4 class="conta-nome">{{ conta.nome }}</h4>
+                  <p class="conta-valor">{{ conta.saldo.valor | number:'1.2-2' }} {{ conta.saldo.moeda === 'EUR' ? '€' : conta.saldo.moeda }}</p>
+                </div>
+              </div>
+            }
           </div>
         </div>
-      </div>
-
+      }
       <!-- Transações + Cartões -->
-      <ng-container *ngIf="cartoes$ | async as cartoes">
+      @if (cartoes$ | async; as cartoes) {
         <div class="second-row" [class.second-row--single]="!cartoes || cartoes.length === 0">
-
           <!-- Recent Transactions - Left column -->
           <div class="transacoes-section">
             <div class="section-header">
               <h3 class="section-title">Transações Recentes</h3>
               <a class="link" routerLink="/transacoes">Ver todas</a>
             </div>
-
             <div class="transacoes-list">
-              <ng-container *ngIf="transacoes$ | async as transacoes">
-                <div *ngIf="transacoes.length === 0" class="empty-state text-muted text-small">Sem transações recentes.</div>
-                <app-transacao-item *ngFor="let t of transacoes" [transacao]="t" [showActions]="false"></app-transacao-item>
-              </ng-container>
+              @if (transacoes$ | async; as transacoes) {
+                @if (transacoes.length === 0) {
+                  <div class="empty-state text-muted text-small">Sem transações recentes.</div>
+                }
+                @for (t of transacoes; track t) {
+                  <app-transacao-item [transacao]="t" [showActions]="false"></app-transacao-item>
+                }
+              }
             </div>
           </div>
-
           <!-- Cards - Right column (only when we have cards) -->
-          <div class="cartoes-section" *ngIf="cartoes && cartoes.length > 0">
-            <div class="section-header">
-              <h3 class="section-title">Cartões de Crédito</h3>
-              <a class="link" routerLink="/cartoes-credito">Ver mais</a>
-            </div>
-
-            <div class="cartoes-list">
-              <div *ngFor="let cartao of cartoes" class="cartao-item card">
-                <div class="cartao-header">
-                  <div class="cartao-icon">{{ cartao.icon }}</div>
-                  <h4 class="cartao-nome">{{ cartao.nome }}</h4>
-                </div>
-
-                <div class="cartao-info">
-                  <div class="cartao-limite">
-                    <span class="text-muted text-small">Limite utilizado</span>
-                    <span class="text-large">{{ cartao.saldoUtilizado.valor | number:'1.2-2' }}
-                      € / {{ cartao.limiteCredito.valor | number:'1.2-2' }} €</span>
+          @if (cartoes && cartoes.length > 0) {
+            <div class="cartoes-section">
+              <div class="section-header">
+                <h3 class="section-title">Cartões de Crédito</h3>
+                <a class="link" routerLink="/cartoes-credito">Ver mais</a>
+              </div>
+              <div class="cartoes-list">
+                @for (cartao of cartoes; track cartao) {
+                  <div class="cartao-item card">
+                    <div class="cartao-header">
+                      <div class="cartao-icon">{{ cartao.icon }}</div>
+                      <h4 class="cartao-nome">{{ cartao.nome }}</h4>
+                    </div>
+                    <div class="cartao-info">
+                      <div class="cartao-limite">
+                        <span class="text-muted text-small">Limite utilizado</span>
+                        <span class="text-large">{{ cartao.saldoUtilizado.valor | number:'1.2-2' }}
+                        € / {{ cartao.limiteCredito.valor | number:'1.2-2' }} €</span>
+                      </div>
+                      <div class="progress-bar">
+                        <div class="progress-bar__fill" [style.width]="vm.getPercentagemUtilizada(cartao) + '%'"></div>
+                      </div>
+                      <span class="text-muted text-small">{{ vm.getPercentagemUtilizada(cartao) | number:'1.0-0' }}
+                      % utilizado</span>
+                    </div>
                   </div>
-
-                  <div class="progress-bar">
-                    <div class="progress-bar__fill" [style.width]="vm.getPercentagemUtilizada(cartao) + '%'"></div>
-                  </div>
-
-                  <span class="text-muted text-small">{{ vm.getPercentagemUtilizada(cartao) | number:'1.0-0' }}
-                    % utilizado</span>
-                </div>
+                }
               </div>
             </div>
-          </div>
-
+          }
         </div>
-      </ng-container>
-  </div>
+      }
+    </div>
+  }
 </section>

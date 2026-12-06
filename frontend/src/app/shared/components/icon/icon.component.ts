@@ -1,5 +1,5 @@
 import { Component, Input, ChangeDetectionStrategy, inject, signal, OnChanges } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import type { IconName } from './icon-names';
 
@@ -32,7 +32,7 @@ function loadIconRegistry(): Promise<Record<string, string>> {
 @Component({
   selector: 'app-icon',
   standalone: true,
-  imports: [CommonModule],
+  imports: [],
   templateUrl: './icon.component.html',
   styleUrls: ['./icon.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush

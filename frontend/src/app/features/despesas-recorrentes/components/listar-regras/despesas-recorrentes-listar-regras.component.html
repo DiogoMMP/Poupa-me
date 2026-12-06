@@ -9,56 +9,64 @@
     </div>
   </div>
 
-  <div *ngIf="vm.isLoading$ | async" class="loading-state">A carregar...</div>
+  @if (vm.isLoading$ | async) {
+    <div class="loading-state">A carregar...</div>
+  }
 
-  <div *ngIf="!(vm.isLoading$ | async)" class="content-container">
-    <ng-container *ngIf="vm.regras$ | async as regras">
-
-      <div *ngIf="regras.length === 0" class="empty-state">
-        <p>Não existem regras criadas.</p>
-      </div>
-
-      <div *ngIf="regras.length > 0" class="cards-grid">
-        <div *ngFor="let regra of regras" class="card card--hover">
-
-          <div class="card-icon-wrapper">
-            <div class="card-icon card-icon--circle">{{ regra.icon }}</div>
+  @if (!(vm.isLoading$ | async)) {
+    <div class="content-container">
+      @if (vm.regras$ | async; as regras) {
+        @if (regras.length === 0) {
+          <div class="empty-state">
+            <p>Não existem regras criadas.</p>
           </div>
-
-          <div class="card-content">
-            <h3 class="card-title">{{ regra.nome }}</h3>
-            <span class="badge" [ngClass]="vm.getTipoClass(regra.tipo)">{{ regra.tipo }}</span>
-            <div class="card-meta">
-              <span class="text-muted">{{ vm.formatAgendamento(regra) }}</span>
-            </div>
-            <div class="card-valor" *ngIf="regra.temValor">
-              {{ regra.valor | number:'1.2-2' }} {{ regra.moeda }}
-            </div>
-            <div class="card-valor text-muted" *ngIf="!regra.temValor">
-              Sem valor definido
-            </div>
+        }
+        @if (regras.length > 0) {
+          <div class="cards-grid">
+            @for (regra of regras; track regra) {
+              <div class="card card--hover">
+                <div class="card-icon-wrapper">
+                  <div class="card-icon card-icon--circle">{{ regra.icon }}</div>
+                </div>
+                <div class="card-content">
+                  <h3 class="card-title">{{ regra.nome }}</h3>
+                  <span class="badge" [ngClass]="vm.getTipoClass(regra.tipo)">{{ regra.tipo }}</span>
+                  <div class="card-meta">
+                    <span class="text-muted">{{ vm.formatAgendamento(regra) }}</span>
+                  </div>
+                  @if (regra.temValor) {
+                    <div class="card-valor">
+                      {{ regra.valor | number:'1.2-2' }} {{ regra.moeda }}
+                    </div>
+                  }
+                  @if (!regra.temValor) {
+                    <div class="card-valor text-muted">
+                      Sem valor definido
+                    </div>
+                  }
+                </div>
+                <div class="card-actions">
+                  <button [routerLink]="['/despesas-recorrentes/editar-regra', regra.id]" class="btn-action">
+                    <app-icon name="Pencil" [size]="24" class="svg-icon"></app-icon>
+                    <span>Editar</span>
+                  </button>
+                  <!-- Admin-only info placed under the edit button -->
+                  @if (auth.user()?.role === 'Admin') {
+                    <div class="card-details admin-section">
+                      <small><b>Utilizador:</b> {{ formatEntityReference(regra.user) }}</small>
+                      <small><b>Banco:</b> {{ formatEntityReference(regra.banco) }}</small>
+                    </div>
+                  }
+                  <button (click)="deleteRegra(regra.id)" class="btn-delete">
+                    <app-icon name="Trash" [size]="24" class="svg-icon"></app-icon>
+                    <span>Eliminar</span>
+                  </button>
+                </div>
+              </div>
+            }
           </div>
-
-          <div class="card-actions">
-            <button [routerLink]="['/despesas-recorrentes/editar-regra', regra.id]" class="btn-action">
-              <app-icon name="Pencil" [size]="24" class="svg-icon"></app-icon>
-              <span>Editar</span>
-            </button>
-
-            <!-- Admin-only info placed under the edit button -->
-            <div class="card-details admin-section" *ngIf="auth.user()?.role === 'Admin'">
-              <small><b>Utilizador:</b> {{ formatEntityReference(regra.user) }}</small>
-              <small><b>Banco:</b> {{ formatEntityReference(regra.banco) }}</small>
-            </div>
-
-            <button (click)="deleteRegra(regra.id)" class="btn-delete">
-              <app-icon name="Trash" [size]="24" class="svg-icon"></app-icon>
-              <span>Eliminar</span>
-            </button>
-          </div>
-
-        </div>
-      </div>
-    </ng-container>
-  </div>
+        }
+      }
+    </div>
+  }
 </div>

@@ -1,10 +1,14 @@
 <ng-template #content>
-  <span *ngIf="loading" class="btn-spinner"></span>
-  <app-icon *ngIf="icon && !loading" [name]="icon" [size]="size === 'small' ? 16 : (size === 'large' ? 22 : 18)"></app-icon>
+  @if (loading) {
+    <span class="btn-spinner"></span>
+  }
+  @if (icon && !loading) {
+    <app-icon [name]="icon" [size]="size === 'small' ? 16 : (size === 'large' ? 22 : 18)"></app-icon>
+  }
   <span class="btn-text"><ng-content></ng-content></span>
 </ng-template>
 
-<ng-container *ngIf="routerLink; else buttonElement">
+@if (routerLink) {
   <a
     [routerLink]="routerLink"
     class="app-btn"
@@ -13,9 +17,7 @@
     (click)="onClick($event)">
     <ng-container *ngTemplateOutlet="content"></ng-container>
   </a>
-</ng-container>
-
-<ng-template #buttonElement>
+} @else {
   <button
     [type]="type"
     [disabled]="disabled || loading"
@@ -24,4 +26,5 @@
     (click)="onClick($event)">
     <ng-container *ngTemplateOutlet="content"></ng-container>
   </button>
-</ng-template>
+}
+
