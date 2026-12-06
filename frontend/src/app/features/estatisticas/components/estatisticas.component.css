@@ -408,3 +408,56 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Cartão "Sugestão automática de categorias" (métricas da sugestão, F0011) */
+.metricas-sugestao {
+  margin-bottom: 2rem;
+}
+
+.chart-subtitle {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.metricas-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.metricas-numero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+}
+
+.metricas-detalhe {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 992px) {
+  .metricas-detalhe {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .metricas-resumo {
+    grid-template-columns: 1fr;
+  }
+}
+
+.metricas-nota {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}

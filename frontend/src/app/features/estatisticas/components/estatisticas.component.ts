@@ -11,6 +11,7 @@ import { map, tap } from 'rxjs/operators';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { SelectComponent, AppSelectOption } from '../../../shared/components/select/select.component';
 import { CORES_GRUPO } from '../../../shared/constants/cores-grupo';
+import { OrigemSugestao } from '../../ia-categorizacao/dto/ia-categorizacao.dto';
 
 /** Cores das fatias quando não há cor de grupo (vista por categoria e detalhe de um grupo): a paleta, em ciclo. */
 const PALETA_FATIAS: string[] = Object.values(CORES_GRUPO);
@@ -22,6 +23,14 @@ export interface LinhaLegenda {
   valor: number;
   percentagem: number;
   cor: string;
+}
+
+/** Meses abreviados do eixo X do gráfico da taxa de acerto da sugestão. */
+const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+/** Rótulo curto de um mês no gráfico de acerto: "Mmm AA". */
+function rotuloMes(mes: number, ano: number): string {
+  return `${MESES_CURTOS[mes - 1]} ${String(ano % 100).padStart(2, '0')}`;
 }
 
 const FORMATO_EURO = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -145,6 +154,42 @@ export class EstatisticasComponent implements OnInit {
     }] : [])
   );
 
+  // Cartão "Sugestão automática de categorias" (não depende do banco nem dos filtros)
+  metricasSugestao$ = this.vm.metricasSugestao$;
+  isLoadingMetricas$ = this.vm.isLoadingMetricas$;
+
+  /** Rótulos das origens da sugestão, na tabela do cartão. */
+  readonly rotuloOrigem: Record<OrigemSugestao, string> = {
+    historico: 'Histórico',
+    semelhante: 'Descrição parecida',
+    llm: 'LLM'
+  };
+
+  /**
+   * Taxa de acerto por mês, em %, com os meses sem sugestões a 0 (eixo X "Mmm AA"). As barras a 0 não aparecem no
+   * ngx-charts (nem têm tooltip), por isso os meses sem sugestões são listados por baixo do gráfico
+   * (`mesesSemSugestoes$`), para não se confundirem com 0% de acerto.
+   */
+  metricasChartData$ = this.metricasSugestao$.pipe(
+    map(metricas => metricas?.porMes.map(m => ({
+      name: rotuloMes(m.mes, m.ano),
+      value: m.taxaAcerto === null ? 0 : Math.round(m.taxaAcerto * 100),
+      extra: {
+        detalhe: m.taxaAcerto === null
+          ? 'Sem sugestões'
+          : `${Math.round(m.taxaAcerto * 100)}% (${m.aceites} de ${m.sugestoes})`
+      }
+    })) ?? [])
+  );
+
+  /** Meses do gráfico sem sugestões ("Abr 25, Mai 25"), ou null quando todos têm sugestões. */
+  mesesSemSugestoes$ = this.metricasSugestao$.pipe(
+    map(metricas => {
+      const meses = metricas?.porMes.filter(m => m.taxaAcerto === null).map(m => rotuloMes(m.mes, m.ano)) ?? [];
+      return meses.length > 0 ? meses.join(', ') : null;
+    })
+  );
+
   selectedMonth: number | '' = '';
   selectedYear: number | '' = '';
 
@@ -193,6 +238,7 @@ export class EstatisticasComponent implements OnInit {
     this.vm.setMonthYear(null, null);
 
     this.vm.loadBancos();
+    this.vm.loadMetricasSugestao();
   }
 
   hasActiveFilters(): boolean {

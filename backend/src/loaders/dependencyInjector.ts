@@ -2,12 +2,13 @@ import { Container } from 'typedi';
 import LoggerInstance from './logger.js';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export default async ({ dbConnection, dataSource, schemas, controllers, repos, services}: {
+export default async ({ dbConnection, dataSource, schemas, controllers, repos, infra, services}: {
                     dbConnection?: any;
                     dataSource?: any;
                     schemas: { name: string; schema: any }[],
                     controllers: {name: string; path: string }[],
                     repos: {name: string; path: string }[],
+                    infra: { name: string; path: string }[],
                     services: {name: string; path: string }[] }) => {
   try {
     Container.set('logger', LoggerInstance);
@@ -32,6 +33,12 @@ export default async ({ dbConnection, dataSource, schemas, controllers, repos, s
     for (const m of repos) {
       const repoClass = (await import(m.path)).default;
       Container.set(m.name, Container.get(repoClass));
+    }
+
+    // 2b. Registar os clientes de serviços externos (infra)
+    for (const m of infra) {
+      const infraClass = (await import(m.path)).default;
+      Container.set(m.name, Container.get(infraClass));
     }
 
     // 3. Registar os Services

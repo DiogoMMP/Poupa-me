@@ -13,6 +13,32 @@ if (envFound.error) {
     }
 }
 
+function textoOpcional(valor: string | undefined): string | undefined {
+    if (valor === undefined || valor.trim().length === 0) return undefined;
+    return valor.trim();
+}
+
+function booleanoOpcional(valor: string | undefined): boolean | undefined {
+    const normalizado = valor?.trim().toLowerCase();
+    if (normalizado === 'true') return true;
+    if (normalizado === 'false') return false;
+    return undefined;
+}
+
+/** A positive integer from the environment; empty, not a number or not > 0 falls back to the default. */
+function inteiroOpcional(valor: string | undefined, omissao: number): number {
+    if (valor === undefined || valor.trim() === '') return omissao;
+    const numero = Number(valor);
+    return Number.isInteger(numero) && numero > 0 ? numero : omissao;
+}
+
+/** A threshold in (0, 1] from the environment; empty, not a number or out of range falls back to the default. */
+function limiarOpcional(valor: string | undefined, omissao: number): number {
+    if (valor === undefined || valor.trim() === '') return omissao;
+    const numero = Number(valor);
+    return Number.isFinite(numero) && numero > 0 && numero <= 1 ? numero : omissao;
+}
+
 export default {
     port: parseInt(process.env.PORT || '10000', 10),
 
@@ -95,9 +121,31 @@ export default {
         }
     },
 
+    infra: {
+        llmClient: { name: 'LlmClient', path: '../infra/llm/LlmClient.js' }
+    },
+
     ai: {
-        hfToken: process.env.HF_TOKEN,
-        model: 'Qwen/Qwen2.5-7B-Instruct',
+        // LLM (F0011/F0012): ligação partilhada a uma API compatível com a da OpenAI (Groq por omissão); sem LLM_API_KEY o LLM é saltado. Cada uso tem o seu modelo e parâmetros (LLM_<USO>_*); REASONING_EFFORT e INCLUDE_REASONING vazios = não enviados (modelos sem raciocínio).
+        llm: {
+            baseUrl: process.env.LLM_BASE_URL ?? 'https://api.groq.com/openai/v1',
+            apiKey: process.env.LLM_API_KEY,
+            timeoutMs: inteiroOpcional(process.env.LLM_TIMEOUT_MS, 8000),
+            categorizacao: {
+                model: process.env.LLM_CATEGORIZACAO_MODEL ?? 'openai/gpt-oss-20b',
+                maxTokens: inteiroOpcional(process.env.LLM_CATEGORIZACAO_MAX_TOKENS, 400),
+                reasoningEffort: textoOpcional(process.env.LLM_CATEGORIZACAO_REASONING_EFFORT ?? 'low'),
+                includeReasoning: booleanoOpcional(process.env.LLM_CATEGORIZACAO_INCLUDE_REASONING ?? 'false'),
+            },
+        },
+        // Histórico parecido (camada 2 da sugestão, F0010): semelhança mínima (0 a 1, exclusivo de 0) para uma descrição passada votar na sua categoria.
+        limiarSemelhanca: limiarOpcional(process.env.IA_LIMIAR_SEMELHANCA, 0.6),
+        // Categorias de último recurso: só sugeridas quando nenhuma camada tem outra resposta, e o LLM é instruído a usá-las
+        // só em último caso (comparação sem maiúsculas, acentos nem pontuação). Só vêm do ambiente: sem a variável, nenhuma.
+        categoriasUltimoRecurso: (process.env.IA_CATEGORIAS_ULTIMO_RECURSO ?? '')
+            .split(',')
+            .map(nome => nome.trim())
+            .filter(nome => nome.length > 0),
     },
 
     services: {

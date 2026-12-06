@@ -1,9 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { TransacoesCriarSaidasViewModel } from './transacoes-criar-saidas.view-model';
 import { IaCategorizacaoService } from '../../../ia-categorizacao/ia-categorizacao.service';
+import { SugestaoNoForm } from '../../../ia-categorizacao/sugestao-no-form';
 
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { SelectComponent } from '../../../../shared/components/select/select.component';
@@ -25,6 +26,8 @@ export class TransacoesCriarSaidasComponent {
   private iaCategorizacaoService = inject(IaCategorizacaoService);
 
   form: FormGroup;
+  /** Sugestão de categoria do form, enviada no submit para registar a categoria sugerida e a sua origem. */
+  private sugestao: SugestaoNoForm;
   readonly todayIso = getTodayIso();
 
   constructor() {
@@ -38,22 +41,16 @@ export class TransacoesCriarSaidasComponent {
       categoriaId: ['', Validators.required],
       contaId: ['', Validators.required],
     });
+    this.sugestao = new SugestaoNoForm(this.iaCategorizacaoService, this.form, 'Saída', inject(DestroyRef));
   }
 
   onDescricaoBlur() {
-    const descricao = this.form.get('descricao')?.value;
-    if (descricao) {
-      this.iaCategorizacaoService.sugerir(descricao).subscribe(categoria => {
-        if (categoria) {
-          this.form.get('categoriaId')?.setValue(categoria.id);
-        }
-      });
-    }
+    this.sugestao.pedir();
   }
 
   onSubmit() {
     if (this.form.valid) {
-      this.vm.submit(this.form.value);
+      this.vm.submit(this.form.value, this.sugestao.paraEnviar());
     }
   }
 }

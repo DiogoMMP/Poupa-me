@@ -197,7 +197,7 @@ A aplicação estará disponível em **http://localhost:4200**
 
 ## ⚙️ Variáveis de Ambiente
 
-Cria um ficheiro `.env` dentro da pasta `backend/` com o seguinte conteúdo:
+Copia `backend/.env.example` para `backend/.env` e preenche os valores: esse ficheiro lista todas as variáveis, com comentários (incluindo as da sugestão de categoria: `LLM_*` e `IA_*`). Para o `docker compose`, copia também o `.env.example` da raiz para `.env`. O mínimo para arrancar o backend é:
 
 ```env
 # Servidor
