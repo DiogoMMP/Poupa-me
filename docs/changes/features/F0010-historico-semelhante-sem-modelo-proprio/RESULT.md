@@ -4,11 +4,11 @@
 | :--- | :--- |
 | **Tipo** | Feature — [issue #53](https://github.com/DiogoMMP/Poupa-me/issues/53); substitui o F0010 que o F0009 planeou (modelo Python num Hugging Face Space) e retira a camada 2 do F0009 |
 | **Branch** | `feature/sugestao-categoria` (base: `develop`), a mesma do F0009, F0011, F0012 e F0013; PR 1 de 1 (o PR único da branch, aberto no fim) |
-| **Estado** | Implementado — os passos manuais 1–8 do README §4 não foram corridos (sem backend, frontend e BD a correr; ver §4); a pasta `categorizador/` da raiz ficou vazia mas não foi apagada, porque outro processo a tem aberta (ver §2) |
+| **Estado** | Implementado — os passos manuais 1–8 do README §4 não foram corridos (sem backend, frontend e BD a correr; ver §4) (ver §4); a pasta `categorizador/` da raiz já não existe (ver §2) |
 | **Build** | Backend `npm run build` ✅ (baseline ✅), depois das fases 1 e 4 e no fim. Frontend `npm run build` ✅ (baseline ✅), sem warnings nem erros no output |
 | **Lint** | Backend `npm run lint`: 58 problemas (51 erros, 7 warnings), **igual ao baseline**; nos ficheiros tocados só os 2 `no-explicit-any` anteriores de `src/loaders/index.ts` (`dataSource as any`, linhas 244 e 294); `src/services/IACategorizacao/`, `src/utils/` e `src/config/` sem problemas |
 | **Testes** | Backend 166/166 em 19 suites (baseline 165/165 em 19; 150/150 em 18 depois da fase 1): saem 15 (6 testes do modelo em `IACategorizacaoService.spec.ts` e a suite `CategorizadorSpaceClient.spec.ts`, com 9), entram **16 novos** (8 em `backend/tests/semelhancaDescricao.spec.ts`, suite nova, e 8 em `IACategorizacaoService.spec.ts`). Frontend `npm test` 26/26 (baseline 26/26). Todos os números com `npm test -- --maxWorkers=4` no backend (ver §3) |
-| **Commits** | Nenhum (por instrução: sem commit, push nem PR). Nada em stage |
+| **Commits** | Nenhum na implementação (por instrução); depois, a pedido do utilizador, `bb061a8`, `4c5a4e7` e `2487d04`, e as correções da análise de código antes do PR (ver §3, 2026-12-06) |
 
 ## 1. O que foi fechado
 
@@ -22,7 +22,7 @@
 
 ## 2. Pontos que precisam de decisão
 
-- **A pasta `categorizador/` vazia continua na raiz do repo.** Algum processo do utilizador (muito provavelmente um terminal ou o editor com a pasta, ou o `.venv` dela, como diretório de trabalho) tem-na aberta; não foi terminado nenhum processo do utilizador. **Consequência:** `ls categorizador` ainda funciona (o passo do README §4 "falha" não passa); o git não a mostra (pasta vazia não aparece no `git status`), por isso não entra em nenhum commit, mas fica no disco até o utilizador fechar esse processo e correr `rmdir categorizador` na raiz.
+- **(Resolvido a 2026-12-06: a pasta já não existe na raiz.)** **A pasta `categorizador/` vazia continua na raiz do repo.** Algum processo do utilizador (muito provavelmente um terminal ou o editor com a pasta, ou o `.venv` dela, como diretório de trabalho) tem-na aberta; não foi terminado nenhum processo do utilizador. **Consequência:** `ls categorizador` ainda funciona (o passo do README §4 "falha" não passa); o git não a mostra (pasta vazia não aparece no `git status`), por isso não entra em nenhum commit, mas fica no disco até o utilizador fechar esse processo e correr `rmdir categorizador` na raiz.
 - **`npm test` sem argumentos rebenta por falta de memória nesta máquina** (baseline incluída): com 16 processadores lógicos o Jest lança 15 workers ts-jest e, com cerca de 3.6 GB de memória virtual livre, 10 das 19 suites falham com "Jest worker ran out of memory and crashed". Com `npm test -- --maxWorkers=4` as 19 passam. **Consequência:** quem correr `npm test` nesta máquina com pouca memória livre vê suites vermelhas que não são falhas de código; o CI não corre os testes, por isso não protege. Decidir se o `jest.config.js` deve ter `maxWorkers` (fora do âmbito desta change).
 - **`.env` local e Render ainda com `HF_TOKEN`, `HF_SPACE_ID`, `IA_SPACE_TIMEOUT_MS` e `IA_LIMIAR_CONFIANCA`** (README §7). **Consequência:** ficam ignoradas em silêncio; sem `IA_LIMIAR_SEMELHANCA` definida, o limiar é 0.6. O `backend/.env` local não foi lido nem editado.
 - **A camada nova nunca correu contra dados reais.** **Consequência:** a taxa de falsos positivos da origem `semelhante` (p.ex. "MB WAY Ana" a herdar de "MB WAY João" com menos de 20 descrições) só se vê nas métricas depois de uso real; se for alta, sobe-se `IA_LIMIAR_SEMELHANCA`.
@@ -35,12 +35,13 @@
 - **A descrição OpenAPI de `/sugerir` mantém o bloco dobrado (`>`) em várias linhas**, como estava; o texto resultante é o do README.
 - **A branch mudou de nome** depois da implementação, a pedido do utilizador: `feature/categorizacao-modelo-proprio` → `feature/sugestao-categoria` (local e no GitHub; a antiga foi apagada do remoto, sem PR aberto). O README aprovado mantém o nome antigo.
 - **Os comentários numerados de `suggestCategory` foram renumerados** ("3. Layers 1 and 2…", "4. Layer 3: the LLM", "5. Fallbacks…"), porque o passo 4 (Space) saiu; o README não os detalha.
+- **Correções da análise de código antes do PR (2026-12-06)**, fora do plano aprovado: (1) os enums `origemSugestao` do OpenAPI de `TransacaoRoute.ts` ainda diziam `modelo` e passam a `historico | semelhante | llm`; (2) `GET /ia-categorizacao/sugerir` responde 400 a uma descrição que não seja texto ou com mais de 500 caracteres (`MAX_DESCRICAO` no controller), para não mandar textos enormes ao LLM; (3) o `TransacaoService` valida o par `categoriaSugeridaId`/`origemSugestao` com mais cuidado (tipo, erro do repo apanhado, categoria com `papel` ignorada) e os logs da sugestão deixam de incluir a descrição inteira (`paraLog`, 60 caracteres, em JSON contra log forging); o `IACategorizacaoService` regista só os primeiros 100 caracteres da resposta do LLM; (4) `LLM_TIMEOUT_MS` e `LLM_CATEGORIZACAO_MAX_TOKENS` vazias ou inválidas caem no valor por omissão (`inteiroOpcional`) em vez de dar 0 ou `NaN`; (5) no frontend, os 4 forms de criação usam `SugestaoNoForm` (`features/ia-categorizacao/sugestao-no-form.ts`): um pedido novo cancela o anterior (`switchMap`) e a sugestão só vai com a transação se a descrição não mudou; (6) testes novos: `IACategorizacaoController.spec.ts`, `domain/Transacao/tests/SugestaoTransacao.spec.ts` e `TransacaoService.sugestao.spec.ts`. Resultado: backend 204/204 em 22 suites (`--maxWorkers=2`), build ✅, lint 58 (igual); frontend build ✅ e 26/26.
 
 ## 4. Por verificar
 
 - **Passos manuais 1–7 do README §4 (Continente Bom Dia / Matosinhos no form, `origem_sugestao` na BD, LLM para "Leroy Merlin", cartão das Estatísticas, `/api-docs`): não corridos.** Precisam do backend, do frontend e da Postgres a correr (`docker compose up` ou `npm run dev` + `npm start`), de um utilizador com transações e de um browser. A lógica dos passos 2, 4 e 5 está coberta pelos testes do serviço; o passo 7 só pelo diff do JSDoc OpenAPI.
 - **Passo manual 8 (arrancar com o `.env` antigo, ainda com `HF_SPACE_ID`): não corrido.** Precisa do `backend/.env` local e da Postgres. O `npm run build` passa e nada no código lê as variáveis antigas (grep do README §4), mas o arranque do DI sem `CategorizadorSpaceClient` não foi exercitado.
-- **`ls categorizador` falha: não passa**, a pasta vazia continua (ver §2).
+- **`ls categorizador` falha: passa** desde 2026-12-06 ("No such file or directory"; ver §2).
 - **`backend/dist/`** pode ainda ter os `.js` compilados de `infra/categorizador/` de builds antigos (o `tsc` não limpa); o `loaders/index.ts` já não os referencia. Não verificado nem limpo.
 
 ## 5. Como correr a verificação
