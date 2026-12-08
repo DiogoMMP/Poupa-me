@@ -48,7 +48,7 @@ export default class UserRepo implements IUserRepo {
             const raw = UserMap.toPersistence(user);
 
             // Always generate sequential domain ID (override UUID from domain entity)
-            const allUsers = await this.repo.find({ select: ['domainId'], order: { id: 'DESC' }, take: 100 });
+            const allUsers = await this.repo.find({ select: { domainId: true }, order: { id: 'DESC' }, take: 100 });
             let maxSeq = 0;
             for (const u of allUsers) {
                 const seq = extractSequenceNumber(u.domainId, UserIdHelper.prefix);

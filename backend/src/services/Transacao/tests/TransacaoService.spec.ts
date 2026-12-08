@@ -312,3 +312,45 @@ describe('TransacaoService — updateTransacao aplica novas associações (issue
     expect(savedTransacao.cartaoCredito?.id.toString()).toBe(cartaoB.id.toString());
   });
 });
+
+describe('TransacaoService — categoriaId obrigatório (B0020)', () => {
+  const categoriaRepo = { findActiveById: jest.fn() } as unknown as jest.Mocked<ICategoriaRepo>;
+
+  const service = new TransacaoService(
+    {} as unknown as ITransacaoRepo,
+    categoriaRepo,
+    {} as unknown as IContaRepo,
+    {} as unknown as ICartaoCreditoRepo,
+    {} as unknown as ITransacaoDespesasRecorrentesService,
+    {} as unknown as IUserRepo,
+    { error: jest.fn(), info: jest.fn() },
+    { executar: (trabalho: () => Promise<unknown>) => trabalho() } as never
+  );
+
+  const inputSemCategoria = {
+    descricao: 'Supermercado',
+    data: { dia: 5, mes: 1, ano: 2026 },
+    valor: { valor: 10, moeda: 'EUR' },
+    contaId: 'conta-1'
+  } as never;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('createEntrada should fail with a clear message and never query the repo when categoriaId is missing', async () => {
+    const result = await service.createEntrada(inputSemCategoria);
+
+    expect(result.isFailure).toBe(true);
+    expect(result.error).toBe('categoriaId is required');
+    expect(categoriaRepo.findActiveById).not.toHaveBeenCalled();
+  });
+
+  it('createSaida should fail with a clear message and never query the repo when categoriaId is missing', async () => {
+    const result = await service.createSaida(inputSemCategoria);
+
+    expect(result.isFailure).toBe(true);
+    expect(result.error).toBe('categoriaId is required');
+    expect(categoriaRepo.findActiveById).not.toHaveBeenCalled();
+  });
+});
