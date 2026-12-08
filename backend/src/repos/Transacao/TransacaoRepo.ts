@@ -152,7 +152,7 @@ export default class TransacaoRepo implements ITransacaoRepo {
             if (!saved) throw new Error('Failed to save transacao');
 
             // Re-fetch with relations to ensure categoria relation is present and DB types are accurate
-            const persisted = await this.repo.findOne({ where: { id: (saved as TransacaoEntity).id }, relations: ['categoria', 'conta', 'contaDestino', 'contaPoupanca', 'cartaoCredito'] });
+            const persisted = await this.repo.findOne({ where: { id: (saved as TransacaoEntity).id }, relations: { categoria: true, conta: true, contaDestino: true, contaPoupanca: true, cartaoCredito: true } });
             if (!persisted) throw new Error('Failed to re-fetch saved transacao');
 
             // map persisted entity to domain; include userDomainId explicitly
@@ -303,7 +303,7 @@ export default class TransacaoRepo implements ITransacaoRepo {
 
                 const saved = await this.repo.findOne({
                     where: { domainId: raw['domainId'] as string },
-                    relations: ['categoria', 'conta', 'contaDestino', 'contaPoupanca', 'cartaoCredito']
+                    relations: { categoria: true, conta: true, contaDestino: true, contaPoupanca: true, cartaoCredito: true }
                 });
                 if (!saved) throw new Error('Failed to find updated transacao by domainId');
                 const savedRaw: Record<string, unknown> = {
@@ -393,7 +393,7 @@ export default class TransacaoRepo implements ITransacaoRepo {
         try {
             const row = await this.repo.findOne({
                 where: { domainId: transacaoId },
-                relations: ['categoria', 'conta', 'contaDestino', 'contaPoupanca', 'cartaoCredito']
+                relations: { categoria: true, conta: true, contaDestino: true, contaPoupanca: true, cartaoCredito: true }
             });
             if (!row) return null;
             // include user_domain_id in raw for mapping
@@ -410,7 +410,7 @@ export default class TransacaoRepo implements ITransacaoRepo {
         try {
             const rows = await this.repo.find({
                 where: { userDomainId: userId },
-                relations: ['categoria', 'conta', 'contaDestino', 'contaPoupanca', 'cartaoCredito'],
+                relations: { categoria: true, conta: true, contaDestino: true, contaPoupanca: true, cartaoCredito: true },
                 order: { id: 'DESC' }
             });
             const res: Transacao[] = [];

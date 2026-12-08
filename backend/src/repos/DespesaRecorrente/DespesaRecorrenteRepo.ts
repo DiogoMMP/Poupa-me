@@ -30,7 +30,7 @@ export default class DespesaRecorrenteRepo implements IDespesaRecorrenteRepo {
             const raw = DespesaRecorrenteMap.toPersistence(despesa) as Record<string, unknown>;
 
             // Generate sequential domain ID
-            const allDespesas = await this.repo.find({ select: ['domainId'], order: { id: 'DESC' }, take: 100 });
+            const allDespesas = await this.repo.find({ select: { domainId: true }, order: { id: 'DESC' }, take: 100 });
             let maxSeq = 0;
             for (const d of allDespesas) {
                 const seq = extractSequenceNumber(d.domainId, DespesaRecorrenteIdHelper.prefix);
@@ -118,7 +118,7 @@ export default class DespesaRecorrenteRepo implements IDespesaRecorrenteRepo {
             // Re-query with relations
             const savedRow = await this.repo.findOne({
                 where: { id: saved.id },
-                relations: ['categoria', 'contaOrigem', 'contaDestino', 'contaPoupanca']
+                relations: { categoria: true, contaOrigem: true, contaDestino: true, contaPoupanca: true }
             });
             if (!savedRow) return Promise.reject(new Error('Failed to find saved recurring expense'));
 
@@ -217,7 +217,7 @@ export default class DespesaRecorrenteRepo implements IDespesaRecorrenteRepo {
 
             const saved = await this.repo.findOne({
                 where: { domainId },
-                relations: ['categoria', 'contaOrigem', 'contaDestino', 'contaPoupanca']
+                relations: { categoria: true, contaOrigem: true, contaDestino: true, contaPoupanca: true }
             });
             if (!saved) return Promise.reject(new Error('Failed to find updated recurring expense'));
 
@@ -266,7 +266,7 @@ export default class DespesaRecorrenteRepo implements IDespesaRecorrenteRepo {
         try {
             const row = await this.repo.findOne({
                 where: { domainId: despesaId },
-                relations: ['categoria', 'contaOrigem', 'contaDestino', 'contaPoupanca']
+                relations: { categoria: true, contaOrigem: true, contaDestino: true, contaPoupanca: true }
             });
             if (!row) return null;
 

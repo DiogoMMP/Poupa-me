@@ -42,7 +42,7 @@ export default class CartaoCreditoRepo implements ICartaoCreditoRepo {
             let domainId = String(raw.domainId ?? '');
 
             // Always generate sequential domain ID (override UUID from domain entity)
-            const allCartoes = await this.repo.find({select: ['domainId'], order: {id: 'DESC'}, take: 100});
+            const allCartoes = await this.repo.find({select: { domainId: true }, order: {id: 'DESC'}, take: 100});
             let maxSeq = 0;
             for (const c of allCartoes) {
                 const seq = extractSequenceNumber(c.domainId, CartaoCreditoIdHelper.prefix);
@@ -139,7 +139,7 @@ export default class CartaoCreditoRepo implements ICartaoCreditoRepo {
 
                         const savedRow = await this.repo.findOne({
                             where: {id: existingByName.id},
-                            relations: ['contaPagamento']
+                            relations: { contaPagamento: true }
                         });
                         if (!savedRow) return Promise.reject(new Error('Failed to find updated cartao after duplicate-name update'));
                         const savedRaw: Record<string, unknown> = {
@@ -167,7 +167,7 @@ export default class CartaoCreditoRepo implements ICartaoCreditoRepo {
             // Re-query the saved row to get the normalized entity shape from TypeORM/DB
             const savedRow = await this.repo.findOne({
                 where: {id: (saved as CartaoCreditoEntity).id},
-                relations: ['contaPagamento']
+                relations: { contaPagamento: true }
             });
             if (!savedRow) return Promise.reject(new Error('Failed to find saved cartao after insert'));
             const savedRaw: Record<string, unknown> = {
@@ -249,7 +249,7 @@ export default class CartaoCreditoRepo implements ICartaoCreditoRepo {
                 .where('domain_id = :domainId', {domainId})
                 .execute();
 
-            const saved = await this.repo.findOne({where: {domainId}, relations: ['contaPagamento']});
+            const saved = await this.repo.findOne({where: {domainId}, relations: { contaPagamento: true }});
             if (!saved) return Promise.reject(new Error('Failed to find updated cartao by domainId'));
 
             const savedRaw: Record<string, unknown> = {
@@ -303,7 +303,7 @@ export default class CartaoCreditoRepo implements ICartaoCreditoRepo {
      */
     public async findById(cartaoId: string): Promise<CartaoCredito | null> {
         try {
-            const row = await this.repo.findOne({where: {domainId: cartaoId}, relations: ['contaPagamento']});
+            const row = await this.repo.findOne({where: {domainId: cartaoId}, relations: { contaPagamento: true }});
             if (!row) return null;
             const rowEntity = row as CartaoCreditoEntity;
             const raw: Record<string, unknown> = {
@@ -389,7 +389,7 @@ export default class CartaoCreditoRepo implements ICartaoCreditoRepo {
     }> {
         try {
             // load cartao (including contaPagamento to determine ownership if needed)
-            const cartaoRow = await this.repo.findOne({ where: { domainId: cartaoCreditoId }, relations: ['contaPagamento'] });
+            const cartaoRow = await this.repo.findOne({ where: { domainId: cartaoCreditoId }, relations: { contaPagamento: true } });
             if (!cartaoRow) {
                 this.logger.error('CartaoCreditoRepo.getExtrato: cartao not found for id %s', cartaoCreditoId);
                 const fallback = Dinheiro.create(0, 'EUR');

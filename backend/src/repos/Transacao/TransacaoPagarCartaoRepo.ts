@@ -135,7 +135,7 @@ export default class TransacaoPagarCartaoRepo implements ITransacaoPagarCartaoRe
 
                 const persisted = await transacaoRepo.findOne({
                     where: { id: savedEntity.id },
-                    relations: ['categoria', 'cartaoCredito']
+                    relations: { categoria: true, cartaoCredito: true }
                 });
                 if (!persisted) throw new Error('Failed to re-fetch saved payment transacao');
 
