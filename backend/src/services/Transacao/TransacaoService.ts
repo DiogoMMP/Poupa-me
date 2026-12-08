@@ -121,6 +121,7 @@ export default class TransacaoService implements ITransacaoService {
             const combine = Result.combine([descricaoResult, dataResult, dinheiroResult]);
             if (combine.isFailure) return Result.fail<ITransacaoDTO>(String(combine.error));
 
+            if (!inputDTO.categoriaId) return Result.fail<ITransacaoDTO>('categoriaId is required');
             const categoria = await this.categoriaRepo.findActiveById(inputDTO.categoriaId);
             if (!categoria) return Result.fail<ITransacaoDTO>('Target Category not found');
 
@@ -169,6 +170,7 @@ export default class TransacaoService implements ITransacaoService {
             const combine = Result.combine([descricaoResult, dataResult, dinheiroResult]);
             if (combine.isFailure) return Result.fail<ITransacaoDTO>(String(combine.error));
 
+            if (!inputDTO.categoriaId) return Result.fail<ITransacaoDTO>('categoriaId is required');
             const categoria = await this.categoriaRepo.findActiveById(inputDTO.categoriaId);
             if (!categoria) return Result.fail<ITransacaoDTO>('Target Category not found');
 
@@ -217,6 +219,7 @@ export default class TransacaoService implements ITransacaoService {
             const combine = Result.combine([descricaoResult, dataResult, dinheiroResult]);
             if (combine.isFailure) return Result.fail<ITransacaoDTO>(String(combine.error));
 
+            if (!inputDTO.categoriaId) return Result.fail<ITransacaoDTO>('categoriaId is required');
             const categoria = await this.categoriaRepo.findActiveById(inputDTO.categoriaId);
             if (!categoria) return Result.fail<ITransacaoDTO>('Target Category not found');
 
@@ -280,6 +283,7 @@ export default class TransacaoService implements ITransacaoService {
             const combine = Result.combine([descricaoResult, dataResult, dinheiroResult]);
             if (combine.isFailure) return Result.fail<ITransacaoDTO>(String(combine.error));
 
+            if (!inputDTO.categoriaId) return Result.fail<ITransacaoDTO>('categoriaId is required');
             const categoria = await this.categoriaRepo.findActiveById(inputDTO.categoriaId);
             if (!categoria) return Result.fail<ITransacaoDTO>('Target Category not found');
 
