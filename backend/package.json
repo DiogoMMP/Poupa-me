@@ -16,6 +16,9 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "engines": {
+    "node": "26.x"
+  },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
     "@types/chai": "^5.2.3",
@@ -24,7 +27,7 @@
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.11",
     "@types/on-finished": "^2.3.5",
     "@types/pg": "^8.16.0",
     "@types/sinon": "^21.0.0",
