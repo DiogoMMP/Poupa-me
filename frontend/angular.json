@@ -111,7 +111,6 @@
             "tsConfig": ".storybook/tsconfig.json",
             "browserTarget": "frontend:build",
             "zoneless": false,
-            "host": "0.0.0.0",
             "port": 6006,
             "open": false
           }

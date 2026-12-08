@@ -10,6 +10,9 @@ const config: StorybookConfig = {
     "@storybook/addon-docs",
     "@storybook/addon-onboarding"
   ],
-  "framework": "@storybook/angular-vite"
+  "framework": "@storybook/angular-vite",
+  "core": {
+    "allowedHosts": ["localhost"]
+  }
 };
 export default config;
