@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, PLATFORM_ID, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule, Router, NavigationStart } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +28,7 @@ interface ScrollGuardado {
   imports: [CommonModule, RouterModule, FormsModule, DragDropModule, IconComponent, EntityCardComponent],
   templateUrl: './categorias-listar.component.html',
   styleUrls: ['./categorias-listar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CategoriasListViewModel]
 })
 export class CategoriasListComponent implements OnInit, OnDestroy {

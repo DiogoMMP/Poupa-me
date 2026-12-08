@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -17,6 +17,7 @@ import { ToSelectOptionsPipe } from '../../../../shared/pipes/to-select-options.
   imports: [CommonModule, FormsModule, RouterModule, IconComponent, SelectComponent, ToSelectOptionsPipe],
   templateUrl: './despesas-recorrentes-listar.component.html',
   styleUrls: ['./despesas-recorrentes-listar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DespesasRecorrentesListViewModel]
 })
 export class DespesasRecorrentesListComponent implements OnInit {

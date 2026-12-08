@@ -3,7 +3,7 @@ FROM node:22-alpine
 WORKDIR /usr/src/app
 
 # Install Angular CLI globally inside the container
-RUN npm install -g @angular/cli@21
+RUN npm install -g @angular/cli@22
 
 COPY package*.json ./
 RUN npm install --legacy-peer-deps

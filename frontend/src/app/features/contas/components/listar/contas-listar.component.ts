@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -13,6 +13,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   imports: [CommonModule, RouterModule, FormsModule, IconComponent],
   templateUrl: './contas-listar.component.html',
   styleUrls: ['./contas-listar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [ContasListViewModel]
 })
 export class ContasListComponent {

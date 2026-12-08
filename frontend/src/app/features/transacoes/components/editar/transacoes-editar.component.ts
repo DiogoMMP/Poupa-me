@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
@@ -16,6 +16,7 @@ import { getTodayIso } from '../../../../shared/utils/date-formatter.util';
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent, SelectComponent, ToSelectOptionsPipe, DatePickerComponent, MoneyInputComponent],
   templateUrl: './transacoes-editar.component.html',
   styleUrls: ['./transacoes-editar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [TransacoesEditarViewModel]
 })
 export class TransacoesEditarComponent implements OnInit {
