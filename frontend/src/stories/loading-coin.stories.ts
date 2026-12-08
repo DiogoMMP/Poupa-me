@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/angular';
+import { Meta, StoryObj } from '@storybook/angular-vite';
 import { LoadingCoinComponent } from '../app/shared/components/loading-coin/loading-coin.component';
 
 const meta: Meta<LoadingCoinComponent> = {

@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/angular';
+import { Meta, StoryObj } from '@storybook/angular-vite';
 import { ButtonComponent } from '../app/shared/components/button/button.component';
 import { ICON_NAMES } from '../app/shared/components/icon/icon.component';
 

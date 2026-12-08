@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/angular';
+import { Meta, StoryObj } from '@storybook/angular-vite';
 import { PaginationComponent } from '../app/shared/components/pagination/pagination.component';
 
 const meta: Meta<PaginationComponent> = {
