@@ -1,7 +1,7 @@
-import type { Mock, MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Subject, of } from 'rxjs';
+import type { Mock, MockedObject } from 'vitest';
 import { DespesasRecorrentesListViewModel } from './despesas-recorrentes-listar.view-model';
 import { TransacoesService } from '../../../transacoes/services/transacoes.service';
 import { TransacoesMapper } from '../../../transacoes/mappers/transacoes.mapper';
@@ -54,6 +54,8 @@ describe('DespesasRecorrentesListViewModel (estado ao voltar à lista)', () => {
       ]
     });
   });
+
+  afterEach(() => vi.restoreAllMocks());
 
   it('a new list (back from a form) starts with the filters and pages the previous one had', () => {
     const before = newViewModel();

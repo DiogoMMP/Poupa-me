@@ -1,8 +1,8 @@
-import type { MockedObject } from 'vitest';
 import { EnvironmentInjector, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Subject, of } from 'rxjs';
+import type { MockedObject } from 'vitest';
 import { TransacoesListViewModel } from './transacoes-listar.view-model';
 import { TransacoesService } from '../../services/transacoes.service';
 import { CategoriasService } from '../../../categorias/services/categorias.service';
@@ -71,9 +71,9 @@ describe('TransacoesListViewModel (estado ao voltar à lista)', () => {
 
     expect(after.contaFilters).toEqual({ categoriaId: 'CAT1', contaId: 'CNT1', period: 'Último Ano' });
     expect(after.cartaoFilters).toEqual({ categoriaId: '', cartaoId: 'CRT1', status: 'Pendente', period: 'Últimos 3 Meses' });
-    expect(vi.mocked(transacoes.getContaTransactionsPage).mock.calls[0])
+    expect(transacoes.getContaTransactionsPage.mock.calls[0])
       .toEqual([{ bancoId: 'BNC1', contaId: 'CNT1', categoriaId: 'CAT1', period: 'Último Ano' }, 3, 50]);
-    expect(vi.mocked(transacoes.getCartaoTransactionsPage).mock.calls[0])
+    expect(transacoes.getCartaoTransactionsPage.mock.calls[0])
       .toEqual([{ bancoId: 'BNC1', cartaoCreditoId: 'CRT1', categoriaId: '', status: 'Pendente', period: 'Últimos 3 Meses' }, 2, DEFAULT_PAGE_SIZE]);
   });
 
@@ -90,9 +90,9 @@ describe('TransacoesListViewModel (estado ao voltar à lista)', () => {
 
     expect(vm.contaFilters).toEqual({ categoriaId: 'CAT1', contaId: '', period: 'Último Ano' });
     expect(vm.cartaoFilters).toEqual({ categoriaId: '', cartaoId: '', status: 'Pendente', period: 'Este Mês' });
-    expect(vi.mocked(transacoes.getContaTransactionsPage).mock.calls[0])
+    expect(transacoes.getContaTransactionsPage.mock.calls[0])
       .toEqual([{ bancoId: 'BNC2', contaId: '', categoriaId: 'CAT1', period: 'Último Ano' }, 1, 50]);
-    expect(vi.mocked(transacoes.getCartaoTransactionsPage).mock.calls[0][1]).toBe(1);
+    expect(transacoes.getCartaoTransactionsPage.mock.calls[0][1]).toBe(1);
   });
 
   it('switching banco with the list open drops the account/card filters and tells the filter forms', () => {
@@ -108,7 +108,7 @@ describe('TransacoesListViewModel (estado ao voltar à lista)', () => {
     expect(reset).toHaveBeenCalledTimes(1);
     expect(vm.contaFilters).toEqual({ categoriaId: 'CAT1', contaId: '', period: 'Este Mês' });
     expect(vm.cartaoFilters.cartaoId).toBe('');
-    expect(vi.mocked(transacoes.getContaTransactionsPage).mock.lastCall![0])
+    expect(transacoes.getContaTransactionsPage.mock.lastCall![0])
       .toEqual({ bancoId: 'BNC2', contaId: '', categoriaId: 'CAT1', period: 'Este Mês' });
     // A list created afterwards (back from a form) sees the same, already-cleaned state
     expect(newViewModel().contaFilters.contaId).toBe('');
