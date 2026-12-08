@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -16,6 +16,7 @@ import { TIPO_GRUPO_OPTIONS } from '../../constants/categorias.constants';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent, SelectComponent, CorGrupoPickerComponent],
   templateUrl: './grupos-criar.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [GruposCriarViewModel]
 })
 export class GruposCriarComponent {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
@@ -17,6 +17,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent],
   templateUrl: './contas-editar.component.html',
   styleUrls: ['./contas-editar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [ContasEditarViewModel]
 })
 export class ContasEditarComponent implements OnInit, OnDestroy {

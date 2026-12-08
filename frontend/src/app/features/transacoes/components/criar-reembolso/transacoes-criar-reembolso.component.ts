@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -18,6 +18,7 @@ import { getTodayIso } from '../../../../shared/utils/date-formatter.util';
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent, SelectComponent, ToSelectOptionsPipe, DatePickerComponent, MoneyInputComponent],
   templateUrl: './transacoes-criar-reembolso.component.html',
   styleUrls: ['./transacoes-criar-reembolso.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [TransacoesCriarReembolsoViewModel]
 })
 export class TransacoesCriarReembolsoComponent {

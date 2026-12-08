@@ -1,4 +1,4 @@
-import { Component, inject, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
@@ -17,6 +17,7 @@ import { MoneyInputComponent } from '../../../../shared/components/money-input/m
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent, MoneyInputComponent],
   templateUrl: './contas-criar.component.html',
   styleUrls: ['./contas-criar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [ContasCriarViewModel]
 })
 export class ContasCriarComponent implements OnDestroy {

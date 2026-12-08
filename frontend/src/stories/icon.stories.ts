@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 import { Meta, StoryObj, moduleMetadata } from '@storybook/angular';
 import { IconComponent, ICON_NAMES } from '../app/shared/components/icon/icon.component';
@@ -7,6 +7,7 @@ import { IconComponent, ICON_NAMES } from '../app/shared/components/icon/icon.co
   selector: 'icon-catalogo',
   standalone: true,
   imports: [IconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div style="display: flex; flex-direction: column; gap: 16px; font-family: sans-serif;">
       <input

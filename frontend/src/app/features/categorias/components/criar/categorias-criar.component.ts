@@ -1,4 +1,4 @@
-import { Component, inject, ViewChild, ElementRef, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, ViewChild, ElementRef, OnInit, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
@@ -20,6 +20,7 @@ import { SelectComponent } from '../../../../shared/components/select/select.com
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent, SelectComponent],
   templateUrl: './categorias-criar.component.html',
   styleUrls: ['./categorias-criar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CategoriasCriarViewModel]
 })
 export class CategoriasCriarComponent implements OnInit, OnDestroy {

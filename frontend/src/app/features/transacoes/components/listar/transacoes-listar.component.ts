@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,6 +21,7 @@ import { ToSelectOptionsPipe } from '../../../../shared/pipes/to-select-options.
   imports: [CommonModule, FormsModule, RouterModule, PaginationComponent, TransacaoItemComponent, NovaTransacaoMenuComponent, IconComponent, SelectComponent, ToSelectOptionsPipe],
   templateUrl: './transacoes-listar.component.html',
   styleUrls: ['./transacoes-listar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [TransacoesListViewModel]
 })
 export class TransacoesListComponent implements OnInit {

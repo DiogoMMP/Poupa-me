@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
@@ -16,6 +16,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent],
   templateUrl: './bancos-editar.component.html',
   styleUrls: ['./bancos-editar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [BancosEditarViewModel]
 })
 export class BancosEditarComponent implements OnInit, OnDestroy {

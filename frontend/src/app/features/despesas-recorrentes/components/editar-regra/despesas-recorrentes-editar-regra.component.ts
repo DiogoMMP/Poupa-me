@@ -1,4 +1,4 @@
-import { Component, inject, ViewChild, ElementRef, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, ViewChild, ElementRef, OnInit, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
@@ -18,6 +18,7 @@ import { IntegerInputComponent } from '../../../../shared/components/integer-inp
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent, SelectComponent, ToSelectOptionsPipe, MoneyInputComponent, IntegerInputComponent],
   templateUrl: './despesas-recorrentes-editar-regra.component.html',
   styleUrls: ['./despesas-recorrentes-editar-regra.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DespesasRecorrentesEditarRegraViewModel]
 })
 export class DespesasRecorrentesEditarRegraComponent implements OnInit, OnDestroy {

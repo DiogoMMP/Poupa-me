@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { DespesasRecorrentesListarRegrasViewModel } from './despesas-recorrentes-listar-regras.view-model';
@@ -11,6 +11,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   imports: [CommonModule, RouterModule, IconComponent],
   templateUrl: './despesas-recorrentes-listar-regras.component.html',
   styleUrls: ['./despesas-recorrentes-listar-regras.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DespesasRecorrentesListarRegrasViewModel]
 })
 export class DespesasRecorrentesListarRegrasComponent implements OnInit {

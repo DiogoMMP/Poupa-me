@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +12,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
   imports: [CommonModule, RouterModule, FormsModule, IconComponent],
   templateUrl: './utilizadores-listar.component.html',
   styleUrls: ['./utilizadores-listar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [UtilizadoresListViewModel]
 })
 export class UtilizadoresListComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, OnDestroy } from '@angular/core';
+import { Component, OnInit, inject, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
@@ -18,6 +18,7 @@ import { DatePickerComponent } from '../../../../shared/components/date-picker/d
   imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterModule, IconComponent, DatePickerComponent],
   templateUrl: './cartoes-credito-pagar.component.html',
   styleUrls: ['./cartoes-credito-pagar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CartoesCreditoPagarViewModel]
 })
 export class CartoesCreditoPagarComponent implements OnInit, OnDestroy {

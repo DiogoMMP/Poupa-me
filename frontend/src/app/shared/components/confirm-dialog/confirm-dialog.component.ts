@@ -1,4 +1,4 @@
-import { Component, HostListener, inject } from '@angular/core';
+import { Component, HostListener, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { ConfirmDialogService } from '../../services/confirm-dialog.service';
 
@@ -16,6 +16,7 @@ import { ConfirmDialogService } from '../../services/confirm-dialog.service';
   standalone: true,
   imports: [],
   templateUrl: './confirm-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./confirm-dialog.component.css']
 })
 export class ConfirmDialogComponent {

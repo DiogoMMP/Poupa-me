@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
@@ -13,6 +13,7 @@ import { MoneyInputComponent } from '../../../../shared/components/money-input/m
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent, DatePickerComponent, MoneyInputComponent],
   templateUrl: './transacoes-editar.component.html',
   styleUrls: ['./transacoes-editar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [DespesasRecorrentesEditarTransacaoViewModel]
 })
 export class DespesasRecorrentesEditarTransacaoComponent implements OnInit {

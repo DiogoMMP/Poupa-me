@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -12,6 +12,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent],
   templateUrl: './perfil.component.html',
   styleUrls: ['./perfil.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [PerfilViewModel]
 })
 export class PerfilComponent implements OnInit {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, inject, ViewChild, ElementRef, OnDestroy, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
@@ -21,6 +21,7 @@ import { MoneyInputComponent } from '../../../../shared/components/money-input/m
   imports: [CommonModule, ReactiveFormsModule, RouterModule, IconComponent, SelectComponent, ToSelectOptionsPipe, DatePickerComponent, MoneyInputComponent],
   templateUrl: './cartoes-credito-editar.component.html',
   styleUrls: ['./cartoes-credito-editar.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   providers: [CartoesCreditoEditarViewModel]
 })
 export class CartoesCreditoEditarComponent implements OnInit, OnDestroy {
