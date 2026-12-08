@@ -9,7 +9,7 @@
 | **Lint** | `npm run lint`: 58 problemas, 51 erros, 7 avisos — igual à linha de base |
 | **Testes** | `npm test -- --runInBand`: 22 suites, 215 testes a passar (linha de base: 22 suites, 215 testes; o plano diz 213, mas o PR 2 acrescentou 2). Nenhum teste novo |
 | **Audit** | backend `npm audit`: `found 0 vulnerabilities` (linha de base: 20 moderadas, todas `glob`/`minimatch`); `--audit-level=high` exit 0 |
-| **Commits** | Nenhum feito pelo agente |
+| **Commits** | `ffa0160` build(deps) — `overrides` e lockfile; `3f33153` docs(changes) — este RESULT; e o commit de correções depois da revisão (este RESULT) |
 
 ## 1. O que foi fechado
 
@@ -41,11 +41,11 @@ O alerta 1 (`esbuild`) já tinha fechado com o #131 antes do PR 2. As outras có
 
 ## 2. Pontos a decidir
 
-- Nenhum.
+- **Quando tirar os `overrides`.** O override é global: força o `glob` 14 no `swagger-jsdoc` (que fixa `11.1.0`), no `test-exclude` (`^10.4.1`) e no Jest (`^13.0.6`), e o `minimatch` 11 no `nodemon` e no `test-exclude` (`^10`), fora das versões que declaram. Funciona (a revisão leu e correu cada chamada, e o `npm run test:coverage` passa), mas enquanto existir as correções destes pacotes ficam presas às versões forçadas. Pode sair quando o `swagger-jsdoc`, o Jest/`test-exclude` e o `nodemon` aceitarem `glob` ≥ 14 e `minimatch` ≥ 11 (ver com `npm ls glob minimatch --all` depois de tirar o bloco e `npm audit`). Também: o `glob` 14.0.9 e o `minimatch` 11.0.12 foram publicados a 2026-12-08, o próprio dia do lockfile; a *provenance* (GitHub Actions, aprovada pelo `isaacs`) e as assinaturas do registry foram verificadas.
 
 ## 3. Desvios ao plano aprovado
 
-- **Fase 4.2 sem nada a fazer.** O `backend/package.json` de `develop` @ `745a7b0` já tinha `"globals": "^17.15.0"` (o PR #100 do Dependabot foi integrado antes do PR 2, como o RESULT-PR2 regista); `npm ls globals` → `globals@17.15.0` (mais o `globals@14.0.0` interno do `@eslint/eslintrc`, que não muda). O `npm install -D globals@^17.15.0` do plano não foi corrido, porque não mudava nada. O passo manual 4 do §4.3 do plano (confirmar que o Dependabot fechou o #100) já não se aplica.
+- **Fase 4.2 sem nada a fazer.** O `backend/package.json` de `develop` @ `745a7b0` já tinha `"globals": "^17.15.0"` (o PR #100 do Dependabot foi integrado — *merged* pelo utilizador a 2026-12-08, não fechado pelo Dependabot — antes do PR 2, como o RESULT-PR2 regista); `npm ls globals` → `globals@17.15.0` (mais o `globals@14.0.0` interno do `@eslint/eslintrc`, que não muda). O `npm install -D globals@^17.15.0` do plano não foi corrido, porque não mudava nada. O passo manual 4 do §4.3 do plano (confirmar que o Dependabot fechou o #100) já não se aplica.
 - **`GET /docs` verificado fora do Docker.** O plano pede o backend a arrancar no Docker e `GET /docs` com todas as rotas. O `docker compose` constrói a partir do checkout principal, não deste worktree, e arrancar o backend aqui precisa da base de dados e do `.env` (que não foi lido). Em vez disso, um script temporário em `backend/` chamou o `swagger-jsdoc` com o mesmo `apis` da app (`['./src/api/**/*.ts', './src/loaders/express.ts']`, `src/loaders/express.ts:146`; a `definition` mínima, porque só interessam os *paths*), antes e depois da mudança: **48 *paths*, 69 operações, 37 *schemas* nos dois casos, a lista de *paths* igual** (`diff` vazio). Confirmado também que o `glob` que o `swagger-jsdoc` resolve depois da mudança é `node_modules/glob` `14.0.9`. O script foi apagado no fim (ficava no lint com 2 erros `no-undef`, `console`, enquanto existiu; o lint do §5 foi corrido sem ele). **Depois, no Docker:** com o `package.json` e o lockfile deste PR copiados temporariamente para o checkout principal (repostos no fim com `git checkout --`), `docker compose up -d --build -V poupame_db poupame_backend`: no contentor, Node `v26.14.0` e `glob` `14.0.9`; log com `tsc-watch` "Found 0 errors", "TypeORM DataSource has been initialized" e "Server listening on port: 3000"; `GET http://localhost:3000/docs/` → 200, e o `swaggerDoc` servido em `/docs/swagger-ui-init.js` tem os mesmos **48 *paths* e 69 operações**.
 - **Linha de base em Node 26 e com 215 testes.** O §4.1 do plano é em Node 22 e com 213 testes; a linha de base deste PR foi tirada neste worktree em Node `v26.14.0`, com `npm ci` do lockfile de `develop` @ `745a7b0`, antes de qualquer mudança: build passa, lint 58 (51/7), 22 suites/215 testes, `npm audit` 20 moderadas (sem a baixa do `esbuild`, que fechou com o #131).
 - **Lockfile:** as entradas removidas são as cópias aninhadas do `glob`/`minimatch` e as suas dependências (`swagger-jsdoc/node_modules/{glob,minimatch,jackspeak,path-scurry,lru-cache,…}`, o mesmo dentro de `@jest/reporters`, `jest-config` e `jest-runtime`) e pacotes que só o `glob` ≤ 13 pedia (`jackspeak`, `@isaacs/cliui`, `foreground-child`, `package-json-from-dist`, `@pkgjs/parseargs`, `string-width-cjs`, `wrap-ansi-cjs`, …); entra `glob/node_modules/balanced-match`. Tudo vem do próprio `npm install`; nada foi editado à mão.
@@ -67,7 +67,7 @@ Com Node 26 (`node -v` → `v26.14.0`), em `backend/`:
 - `npm ls glob minimatch --all` — só `glob@14.0.9` e `minimatch@11.0.12`, mais o `minimatch@3.1.5` do ESLint.
 - `npm ls globals` — `globals@17.15.0`.
 
-*How to test* do PR 4 (`npm ci && npm run lint && npm test -- --runInBand && npm audit`): tudo como acima, sem alertas de `glob`/`minimatch`. A parte do `/docs` no Docker está em §4.
+*How to test* do PR 4 (`npm ci && npm run lint && npm test -- --runInBand && npm audit`): tudo como acima, sem alertas de `glob`/`minimatch`. A parte do `/docs` no Docker está em §3.
 
 ## 6. Inventário de alterações
 
