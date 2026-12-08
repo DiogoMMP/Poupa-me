@@ -35,8 +35,7 @@
   },
   "overrides": {
     "react": "19.2.7",
-    "react-dom": "19.2.7",
-    "http-proxy-middleware": "^4.2.2"
+    "react-dom": "19.2.7"
   },
   "dependencies": {
     "@angular/animations": "^22.3.2",
@@ -59,25 +58,24 @@
     "zone.js": "~0.16.3"
   },
   "devDependencies": {
+    "@analogjs/vite-plugin-angular": "^3.0.1",
     "@angular-devkit/architect": "^0.2203.0",
-    "@angular-devkit/build-angular": "^22.3.0",
     "@angular-devkit/core": "^22.3.0",
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.2",
     "@angular/platform-browser-dynamic": "^22.3.2",
-    "@compodoc/compodoc": "^2.0.0",
-    "@storybook/addon-a11y": "^11.0.2",
-    "@storybook/addon-docs": "^11.0.2",
-    "@storybook/addon-onboarding": "^11.0.2",
-    "@storybook/angular": "^11.0.2",
+    "@storybook/addon-a11y": "^11.0.3",
+    "@storybook/addon-docs": "^11.0.3",
+    "@storybook/addon-onboarding": "^11.0.3",
+    "@storybook/angular-vite": "^11.0.3",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.1",
     "jsdom": "^31.0.1",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "storybook": "^11.0.2",
+    "storybook": "^11.0.3",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }
