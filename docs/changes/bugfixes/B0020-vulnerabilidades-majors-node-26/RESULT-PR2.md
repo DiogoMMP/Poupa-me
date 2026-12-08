@@ -7,9 +7,9 @@
 | **Estado** | Parcialmente implementado: fases 2.1–2.5 feitas e a fase 2.6 feita com um utilizador `User`; a parte da fase 2.6 com um `Admin` (e a criação de categoria, que só o Admin pode fazer) fica por verificar (§4) |
 | **Build** | Node `v26.14.0`. `npm run build` (`tsc`): passa; `npx tsc --noEmit`: exit 0. Linha de base em Node 26, antes de mudar nada: passa |
 | **Lint** | `npm run lint`: 58 problemas, 51 erros, 7 avisos — igual à linha de base (e ao RESULT-PR1) |
-| **Testes** | `npm test -- --runInBand`: 22 suites, 213 testes a passar (linha de base: igual). Nenhum teste novo, como o plano prevê (as specs usam repos *mock*; a verificação é a fase 2.6) |
-| **Audit** | `npm audit`: 20 moderadas (linha de base: 21 moderadas; a baixa do `esbuild` já tinha saído com o #131); `--audit-level=high` exit 0. Os 20 que restam são `glob`/`minimatch` do `swagger-jsdoc` e do Jest, que são do PR 4 |
-| **Commits** | Nenhum feito pelo agente; os commits são feitos depois pelo fluxo de commit do utilizador (ordem do §6: `build(deps)` com `package.json`/lockfile, `refactor` com os repos, `docs(changes)` com este RESULT) |
+| **Testes** | `npm test -- --runInBand`: 22 suites, 215 testes a passar (linha de base: 213). Os 2 testes novos cobrem a guarda do `categoriaId` (§3); o plano não previa testes novos (as specs usam repos *mock*; a verificação é a fase 2.6) |
+| **Audit** | `npm audit`: 20 moderadas (linha de base: 21 moderadas; a baixa do `esbuild` já tinha saído com o #131); `--audit-level=high` exit 0. Os 20 que restam são `glob`/`minimatch` do `swagger-jsdoc`, do Jest (via `test-exclude`) e do `nodemon` (`nodemon@3.1.14` → `minimatch@10.2.6`), que são do PR 4 |
+| **Commits** | `8d2ef0c` build(deps) — `package.json`/lockfile; `027a8a5` refactor — os 20 `select`/`relations` nos repos; `d93e441` docs(changes) — este RESULT; e o commit de correções depois da revisão (guarda do `categoriaId`, testes, README/wiki e este RESULT) |
 
 ## 1. O que foi fechado
 
@@ -43,7 +43,7 @@ O aviso do `dotenv` não se aplica: o `DataSource` (`src/loaders/typeorm.ts`) re
 
 ## 2. Pontos a decidir
 
-- **O `register` público aceita `role` no corpo e cria um `Admin`.** Defeito pré-existente encontrado de passagem, não corrigido (fora do âmbito; aberta a issue [#143](https://github.com/DiogoMMP/Poupa-me/issues/143) a 2026-12-08): `AuthService.registerUser` faz `UserRole.create(registrationDTO.role || 'User')` e `POST /api/auth/register` não tem `isAuth`/`authorize` (`src/services/Auth/AuthService.ts:40`, `src/api/routes/AuthRoute.ts:117`); o `IUserRegistrationDTO` documenta o `role` como opcional. Consequência: até alguém decidir, qualquer pessoa que chegue à API (incluindo a de produção no Render) pode criar uma conta `Admin` com um só pedido e ver e alterar os dados de todos os utilizadores. Não foi usado para criar o Admin de teste (§4). Precisa de uma issue/registo próprio.
+- **O `register` público aceita `role` no corpo e cria um `Admin`.** Defeito pré-existente encontrado de passagem, não corrigido (fora do âmbito; aberta a issue [#143](https://github.com/DiogoMMP/Poupa-me/issues/143) a 2026-12-08): `AuthService.registerUser` faz `UserRole.create(registrationDTO.role || 'User')` e `POST /api/auth/register` não tem `isAuth`/`authorize` (`src/services/Auth/AuthService.ts:40`, `src/api/routes/AuthRoute.ts:117`); o `IUserRegistrationDTO` documenta o `role` como opcional. Consequência: até alguém decidir, qualquer pessoa que chegue à API (incluindo a de produção no Render) pode criar uma conta `Admin` com um só pedido e ver e alterar os dados de todos os utilizadores. Não foi usado para criar o Admin de teste (§4). Segue na issue #143.
 - **Admin não verificado contra Postgres.** Consequência: o caminho do Admin (`getEffectiveUserId` → `undefined`, todos os dados) e a criação de categoria/grupo (`CategoriaRepo.ts:50`, `GrupoCategoriaRepo.ts:33`, só Admin) chegam ao merge sem terem corrido em TypeORM 1.x; se algum rebentar, só se vê no primeiro uso por um Admin (em produção, depois do deploy do Render). O risco é baixo pelo §1 do plano (o âmbito por utilizador só passa por `QueryBuilder`, que o 1.x não muda), mas não está provado.
 
 ## 3. Desvios ao plano aprovado
@@ -52,6 +52,11 @@ O aviso do `dotenv` não se aplica: o `DataSource` (`src/loaders/typeorm.ts`) re
 - **Fase 2.6 passo 1 com uma verificação extra do esquema.** O `DataSource` tem `logging: false`, por isso um `DROP` do `synchronize` nunca apareceria no log. Antes de arrancar o backend em 1.x, foi corrido dentro de um contentor descartável do backend (`docker compose run --rm --no-deps`) um script que cria um `DataSource` com as mesmas 8 entidades, `synchronize: false`, e chama `driver.createSchemaBuilder().log()` contra a base local deixada pelo TypeORM 0.3: **0 queries pendentes** (nenhum índice/constraint a apagar ou recriar). O script ficou fora do repo; a cópia temporária dentro de `backend/` foi apagada no fim do comando.
 - **Fase 2.6 passo 3 com uma verificação extra.** Além do comando `tinyglobby` do plano, um `DataSource` com o mesmo `migrations: [path.join(..., '../persistence/migrations/*.js')]` de produção (sem `synchronize` nem `migrationsRun`) carrega as 4 migrações pelo TypeORM 1.x.
 - **Base mais recente que a do plano:** `develop` @ `ffc1cae` em vez de `e7aaf8c`. `src/` não mudou entre os dois; as 20 linhas da fase 2.3 foram confirmadas uma a uma antes de editar.
+- **Guarda do `categoriaId` nos serviços de transação (fora do plano).** A auditoria do plano dizia que nenhum `where` de *find options* recebia `undefined`; a revisão do PR encontrou 8 que podem receber: `categoriaRepo.findActiveById(inputDTO.categoriaId)` em `TransacaoService` (`createEntrada`, `createSaida`, `createCredito`, `createReembolso`) e em `TransacaoDespesasRecorrentesService` (`createDespesaMensal`, `createDespesaSemanal`, `createDespesaAnual`, `createPoupanca`), sem validar o corpo do pedido. Em TypeORM 0.3 um pedido sem `categoriaId` gravava a transação com a primeira categoria da tabela, sem erro (bug de dados pré-existente); em 1.x o `where` com `undefined` lança e o pedido dava 400 com uma mensagem genérica. Decisão do utilizador: antes de cada chamada, `if (!inputDTO.categoriaId) return Result.fail<ITransacaoDTO>('categoriaId is required')`, como o `createCartao` faz com o `contaPagamentoId` → 400 `{ "error": "categoriaId is required" }`. O frontend envia sempre a categoria, por isso só muda para chamadas diretas à API. 2 testes novos em `TransacaoService.spec.ts` (`createEntrada`/`createSaida` sem `categoriaId` falham com essa mensagem e não chamam o repo).
+- **README e wiki atualizados para TypeORM 1.x (fora do plano).** `README.md` (tabela do backend) e `docs/wiki/Estrutura.md` (tech stack) diziam TypeORM 0.3 e nenhum PR do plano os mudava.
+- **Fase 2.6 só com `User` e pela API.** O plano pedia o percurso também com um `Admin` e pelo frontend/Swagger; ficou feito com um `User` novo e por HTTP direto à API (§4).
+- **Migrações em Windows (nota).** Com `NODE_ENV=production`, o glob das migrações (`path.join(...)` com `\`) pode não encontrar os ficheiros em Windows, porque o `tinyglobby` espera `/`. O Render e o Docker correm em Linux, onde foi verificado (§5 passo 5); só fica registado.
+- **Lockfile:** as entradas novas e removidas listadas no §1 vêm do próprio `npm install typeorm@^1.1.4`; nenhuma foi acrescentada à mão.
 - **`npm audit` da linha de base:** 21 moderadas (o plano diz 1 baixa e 21 moderadas): a baixa do `esbuild` fechou com o #131 antes deste PR.
 
 ## 4. Por verificar
@@ -64,7 +69,7 @@ O aviso do `dotenv` não se aplica: o `DataSource` (`src/loaders/typeorm.ts`) re
 
 Com Node 26 (`node -v` → `v26.14.0`), em `backend/`:
 
-- `npm ci && npm run build && npm run lint && npm test -- --runInBand && npm audit --audit-level=high` — o lockfile novo instala limpo; build passa; lint 51 erros/7 avisos (linha de base); 22 suites/213 testes; audit exit 0 (20 moderadas, todas `glob`/`minimatch` do PR 4).
+- `npm ci && npm run build && npm run lint && npm test -- --runInBand && npm audit --audit-level=high` — o lockfile novo instala limpo; build passa; lint 51 erros/7 avisos (linha de base); 22 suites/215 testes; audit exit 0 (20 moderadas, todas `glob`/`minimatch` do PR 4).
 - `npm ls glob typeorm tinyglobby` — `typeorm@1.1.4` → `tinyglobby@0.2.17`; nenhum `glob` debaixo do `typeorm`.
 - `grep -rnE "(select|relations): \[" src` — 0 resultados.
 
@@ -92,4 +97,9 @@ Registos de teste criados na base local do Docker (volume `poupame_db_data`), qu
 - `backend/src/repos/Transacao/TransacaoPagarCartaoRepo.ts` — alterado (fase 2.3)
 - `backend/src/repos/Transacao/TransacaoRepo.ts` — alterado (fase 2.3)
 - `backend/src/repos/User/UserRepo.ts` — alterado (fase 2.3)
+- `backend/src/services/Transacao/TransacaoService.ts` — alterado (guarda do `categoriaId`, §3)
+- `backend/src/services/Transacao/TransacaoDespesasRecorrentesService.ts` — alterado (guarda do `categoriaId`, §3)
+- `backend/src/services/Transacao/tests/TransacaoService.spec.ts` — alterado (2 testes, §3)
+- `README.md` — alterado (TypeORM 1.x)
+- `docs/wiki/Estrutura.md` — alterado (TypeORM 1.x)
 - `docs/changes/bugfixes/B0020-vulnerabilidades-majors-node-26/RESULT-PR2.md` — novo (este ficheiro)

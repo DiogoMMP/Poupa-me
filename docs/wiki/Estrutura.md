@@ -49,7 +49,7 @@ poupa-me/
 
 ## Tech stack
 
-**Backend** — Node.js (ESM, `"type": "module"`), TypeScript 5.9, Express 5, TypeORM 0.3 +
+**Backend** — Node.js (ESM, `"type": "module"`), TypeScript 5.9, Express 5, TypeORM 1.x +
 `pg` (PostgreSQL), `typedi` (manual DI), `reflect-metadata`. Auth: `jsonwebtoken` +
 `express-session`, `bcryptjs` for password hashing. Recurring expenses are processed on request
 by `DespesaRecorrenteProcessadorService` (no job scheduler). `@huggingface/inference`

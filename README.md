@@ -137,7 +137,7 @@ poupa-me/
 | Node.js    | 26     | Runtime                            |
 | Express    | 5      | Framework HTTP                     |
 | TypeScript | 5.9    | Tipagem estática                   |
-| TypeORM    | 0.3    | ORM para PostgreSQL                |
+| TypeORM    | 1.1    | ORM para PostgreSQL                |
 | TypeDI     | 0.10   | Injeção de dependências            |
 | JWT        | 9.0    | Autenticação stateless             |
 | Winston    | 3      | Logging estruturado (JSON + CLI)   |
