@@ -47,7 +47,7 @@ export default class CategoriaRepo implements ICategoriaRepo {
             const raw = CategoriaMap.toPersistence(categoria);
 
             // Always generate sequential domain ID (override UUID from domain entity)
-            const allCategorias = await this.repo.find({ select: ['domainId'], order: { id: 'DESC' }, take: 100 });
+            const allCategorias = await this.repo.find({ select: { domainId: true }, order: { id: 'DESC' }, take: 100 });
             let maxSeq = 0;
             for (const c of allCategorias) {
                 const seq = extractSequenceNumber(String(c.domainId), CategoriaIdHelper.prefix);

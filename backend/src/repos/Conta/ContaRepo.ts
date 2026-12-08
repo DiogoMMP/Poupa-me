@@ -43,7 +43,7 @@ export default class ContaRepo implements IContaRepo {
             let domainId = String(raw.domainId ?? '');
 
             // Always generate sequential domain ID (override UUID from domain entity)
-            const allContas = await this.repo.find({ select: ['domainId'], order: { id: 'DESC' }, take: 100 });
+            const allContas = await this.repo.find({ select: { domainId: true }, order: { id: 'DESC' }, take: 100 });
             let maxSeq = 0;
             for (const c of allContas) {
                 const seq = extractSequenceNumber(c.domainId, ContaIdHelper.prefix);

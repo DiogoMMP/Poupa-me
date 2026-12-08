@@ -29,7 +29,7 @@ export default class BancoRepo implements IBancoRepo {
             const raw = BancoMap.toPersistence(banco);
 
             // Generate sequential domain ID
-            const allBancos = await this.repo.find({ select: ['domainId'], order: { id: 'DESC' }, take: 100 });
+            const allBancos = await this.repo.find({ select: { domainId: true }, order: { id: 'DESC' }, take: 100 });
             let maxSeq = 0;
             for (const b of allBancos) {
                 const seq = extractSequenceNumber(b.domainId, 'BNC');

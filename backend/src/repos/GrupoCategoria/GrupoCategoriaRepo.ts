@@ -30,7 +30,7 @@ export default class GrupoCategoriaRepo implements IGrupoCategoriaRepo {
             const raw = GrupoCategoriaMap.toPersistence(grupo);
 
             // Always generate sequential domain ID (override UUID from domain entity)
-            const existentes = await this.repo.find({ select: ['domainId'], order: { id: 'DESC' }, take: 100 });
+            const existentes = await this.repo.find({ select: { domainId: true }, order: { id: 'DESC' }, take: 100 });
             let maxSeq = 0;
             for (const g of existentes) {
                 const seq = extractSequenceNumber(String(g.domainId), GrupoCategoriaIdHelper.prefix);
