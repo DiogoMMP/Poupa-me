@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/angular';
+import { Meta, StoryObj } from '@storybook/angular-vite';
 import { EntityCardComponent } from '../app/shared/components/entity-card/entity-card.component';
 import { ICON_NAMES } from '../app/shared/components/icon/icon.component';
 

@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/angular';
+import { Meta, StoryObj } from '@storybook/angular-vite';
 import { TransacaoItemComponent } from '../app/shared/components/transacao-item/transacao-item.component';
 
 const meta: Meta<TransacaoItemComponent> = {

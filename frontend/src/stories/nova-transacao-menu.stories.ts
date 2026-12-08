@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/angular';
+import { Meta, StoryObj } from '@storybook/angular-vite';
 import { NovaTransacaoMenuComponent } from '../app/shared/components/nova-transacao-menu/nova-transacao-menu.component';
 
 const meta: Meta<NovaTransacaoMenuComponent> = {

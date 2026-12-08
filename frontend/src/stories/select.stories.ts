@@ -1,4 +1,4 @@
-import { Meta, StoryObj, componentWrapperDecorator } from '@storybook/angular';
+import { Meta, StoryObj, componentWrapperDecorator } from '@storybook/angular-vite';
 import { AppSelectOption, SelectComponent } from '../app/shared/components/select/select.component';
 import { CORES_GRUPO } from '../app/shared/constants/cores-grupo';
 

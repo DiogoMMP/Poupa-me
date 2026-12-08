@@ -105,36 +105,23 @@
           }
         },
         "storybook": {
-          "builder": "@storybook/angular:start-storybook",
+          "builder": "@storybook/angular-vite:start-storybook",
           "options": {
             "configDir": ".storybook",
             "tsConfig": ".storybook/tsconfig.json",
             "browserTarget": "frontend:build",
-            "compodoc": true,
-            "compodocArgs": [
-              "-e",
-              "json",
-              "-d",
-              "."
-            ],
-            "host": "0.0.0.0",
+            "zoneless": false,
             "port": 6006,
             "open": false
           }
         },
         "build-storybook": {
-          "builder": "@storybook/angular:build-storybook",
+          "builder": "@storybook/angular-vite:build-storybook",
           "options": {
             "configDir": ".storybook",
             "tsConfig": ".storybook/tsconfig.json",
             "browserTarget": "frontend:build",
-            "compodoc": true,
-            "compodocArgs": [
-              "-e",
-              "json",
-              "-d",
-              "."
-            ],
+            "zoneless": false,
             "outputDir": "storybook-static"
           }
         }

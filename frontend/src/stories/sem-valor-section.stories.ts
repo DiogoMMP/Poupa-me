@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from '@storybook/angular';
+import { Meta, StoryObj } from '@storybook/angular-vite';
 import { SemValorSectionComponent } from '../app/shared/components/sem-valor-section/sem-valor-section.component';
 
 const meta: Meta<SemValorSectionComponent> = {
