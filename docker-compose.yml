@@ -29,7 +29,6 @@ services:
       - NODE_ENV=development
       - PORT=3000
       - CHOKIDAR_USEPOLLING=true
-      - WATCHPACK_POLLING=true
       # Host changed to poupame_db to match the service name smoothly
       - DATABASE_URL=postgres://postgres:postgres@poupame_db:5432/poupa-me_dev_db
     depends_on:
@@ -51,7 +50,6 @@ services:
     environment:
       - BACKEND_URL=http://poupame_backend:3000
       - CHOKIDAR_USEPOLLING=true
-      - WATCHPACK_POLLING=true
     networks:
       - poupame_network
 
@@ -69,7 +67,6 @@ services:
       - /usr/src/app/node_modules
     environment:
       - CHOKIDAR_USEPOLLING=true
-      - WATCHPACK_POLLING=true
     networks:
       - poupame_network
 

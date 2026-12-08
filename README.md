@@ -250,12 +250,13 @@ http://localhost:3000/api-docs
 
 ## 🔄 CI/CD
 
-O projeto utiliza **GitHub Actions** para integração contínua. A cada push ou pull request para `main`, o pipeline
-executa automaticamente:
+O projeto utiliza **GitHub Actions** para integração contínua. A cada push ou pull request para `main` ou `develop`, o
+pipeline corre em Node 26.x:
 
-1. Instalação de dependências (`npm ci`)
-2. Build do backend e frontend
-3. Execução dos testes
+1. `build` — instalação de dependências (`npm ci`) e build do backend e do frontend
+2. `audit (backend)` / `audit (frontend)` — `npm audit --audit-level=high` em cada projeto, que falha com vulnerabilidades altas ou críticas
+
+Os três checks são obrigatórios em `main` e em `develop`. O CI **não** corre as suites de testes.
 
 Consulta o workflow em [`.github/workflows/node.js.yml`](.github/workflows/node.js.yml).
 

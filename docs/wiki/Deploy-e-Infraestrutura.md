@@ -7,8 +7,10 @@ SSR + TypeORM) a correr de forma estável em serverless (Vercel) foi um processo
 ## CI
 
 `8fbd376` criou o workflow `node.js.yml`. `ffaa9a1` e `c7e09b0` corrigiram esse workflow depois
-de falhas iniciais. O workflow atual corre apenas `npm ci` + `npm run build` para backend e
-frontend em push/PR para `main` — **não** corre a suite de testes (ver `CLAUDE.md`).
+de falhas iniciais. O workflow atual corre em Node 26.x, em push/PR para `main` e `develop`: o job
+`build` (`npm ci` + `npm run build` para backend e frontend) e o job `audit` (`npm audit
+--audit-level=high` em cada lockfile, desde o B0019). Os checks `build`, `audit (backend)` e
+`audit (frontend)` são obrigatórios nos dois ramos. **Não** corre a suite de testes (ver `CLAUDE.md`).
 
 `c17f217` é o merge da branch `frontend` de volta para a principal (PR #27).
 
