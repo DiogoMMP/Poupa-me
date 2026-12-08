@@ -59,7 +59,8 @@ for AI-assisted transaction categorization. `swagger-jsdoc` + `swagger-ui-expres
 
 **Frontend** — Angular 22 (standalone components, no NgModules), Angular SSR, `@angular/cdk`,
 `@swimlane/ngx-charts` (statistics charts), `picmo` (emoji picker, used for icon selection),
-`dazzle-icons`. Testing: Karma/Jasmine (unit), Cypress (e2e). Storybook 11 for component docs.
+`dazzle-icons`. Testing: Vitest (unit, `@angular/build:unit-test` + jsdom), Cypress (e2e). Storybook 11
+(builder Vite) for component docs.
 
 **Infra** — Docker Compose (Postgres, backend, frontend, Storybook, ngrok tunnel for mobile
 testing), Vercel (production hosting — backend and frontend both needed dedicated fixes to run
