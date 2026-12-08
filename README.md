@@ -156,7 +156,7 @@ poupa-me/
 
 ### Pré-requisitos
 
-- [Node.js](https://nodejs.org/) `>= 22`
+- [Node.js](https://nodejs.org/) `26.x` (LTS)
 - [PostgreSQL](https://www.postgresql.org/) `>= 14`
 - [npm](https://www.npmjs.com/) `>= 10`
 
