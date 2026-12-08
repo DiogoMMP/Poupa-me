@@ -44,7 +44,7 @@ poupa-me/
 │       └── shared/components/        Reusable UI, documented in Storybook
 ├── docs/                             This knowledge base + docs/domain_model.puml
 ├── docker-compose.yml                Postgres + backend + frontend + Storybook + ngrok tunnel
-└── .github/workflows/node.js.yml     CI: npm ci + build only (no test run) on push/PR to main
+└── .github/workflows/node.js.yml     CI (Node 26.x): build + npm audit on push/PR to main/develop, no tests
 ```
 
 ## Tech stack
@@ -64,7 +64,7 @@ for AI-assisted transaction categorization. `swagger-jsdoc` + `swagger-ui-expres
 
 **Infra** — Docker Compose (Postgres, backend, frontend, Storybook, ngrok tunnel for mobile
 testing), Vercel (production hosting — backend and frontend both needed dedicated fixes to run
-there), GitHub Actions CI (build-only, no test gate), Dependabot, release-please for versioning.
+there), GitHub Actions CI (Node 26.x: `build` and `audit` jobs, no test gate), Dependabot, release-please for versioning.
 
 ## Entry points
 

@@ -23,7 +23,7 @@ Poupa-me is a personal finance management web app: a monorepo with an Angular 22
 - `npm run build` — production build
 - `npm test` — Vitest unit tests (`@angular/build:unit-test`, jsdom; no browser needed)
 - `npm run test:ci` — unit tests + Cypress e2e (`cy:run`) against `http://localhost:4200`
-- `npm run storybook` / `npm run build-storybook` — component documentation (Storybook 11, builder Vite `@storybook/angular-vite`; outside Docker it listens only on localhost, `core.allowedHosts` in `.storybook/main.ts`)
+- `npm run storybook` / `npm run build-storybook` — component documentation (Storybook 11, builder Vite `@storybook/angular-vite`; outside Docker it binds only to localhost — the `storybook` target has no `host`, docker-compose passes `--host=0.0.0.0` — and `core.allowedHosts` in `.storybook/main.ts` answers 403 to any other `Host`, in Docker too)
 
 ### Docker (repo root)
 - `docker-compose.yml` spins up Postgres, backend, frontend, Storybook, and an ngrok tunnel (for testing on mobile) together — useful when you need the full stack running at once, e.g. `docker compose up`.
