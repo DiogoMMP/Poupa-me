@@ -1,4 +1,4 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
+# Build do backend e do frontend em Node 26.x (npm ci + npm run build) e npm audit de cada lockfile.
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
 
 name: Node.js CI
@@ -11,21 +11,16 @@ on:
 
 jobs:
   build:
-
+    name: build
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [22.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
 
     steps:
     - uses: actions/checkout@v4
 
-    - name: Use Node.js ${{ matrix.node-version }}
+    - name: Use Node.js 26.x
       uses: actions/setup-node@v4
       with:
-        node-version: ${{ matrix.node-version }}
+        node-version: 26.x
 
     - name: Install, build and test backend
       working-directory: ./backend
@@ -55,10 +50,10 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Use Node.js 22.x
+    - name: Use Node.js 26.x
       uses: actions/setup-node@v4
       with:
-        node-version: 22.x
+        node-version: 26.x
 
     # Lê só o package-lock.json (sem npm ci). Falha com vulnerabilidades altas ou críticas, dev incluídas.
     - name: npm audit (${{ matrix.projeto }})
