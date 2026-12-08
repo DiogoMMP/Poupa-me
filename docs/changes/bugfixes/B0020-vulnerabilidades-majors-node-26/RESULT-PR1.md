@@ -9,7 +9,7 @@
 | **Lint** | backend `npm run lint`: 58 problemas, 51 erros, 7 avisos — igual à linha de base em Node 26 e ao RESULT-PR2 do B0019 |
 | **Testes** | backend `npm test -- --runInBand`: 22 suites, 213 testes a passar (linha de base: igual). frontend `CI=1 npm test`: 26 testes Karma a passar (linha de base: igual). Nenhum teste novo (só configuração, como o plano prevê) |
 | **Audit** | backend: 1 baixa, 21 moderadas, `--audit-level=high` exit 0. frontend: 9 moderadas, exit 0. Iguais à linha de base (este PR não fecha alertas) |
-| **Commits** | Nenhum feito pelo agente: o plano (§6) prevê `docs(changes): planeia o B0020` (spec), um `ci`/`build(deps)` com o workflow, os `Dockerfile`, os `package.json` e os lockfiles, e um `docs(changes)` com o `README.md`, este RESULT e o índice |
+| **Commits** | `55c7c3b` `docs(changes):` (spec), `3a96ac3` `ci:` (workflow, `Dockerfile`, `package.json` e lockfiles), `f261390` `docs:` (`README.md`, este RESULT e o índice); depois da análise ao diff, um `docs(changes):` de correções (§3) |
 
 ## 1. O que foi fechado
 
@@ -17,7 +17,7 @@
   - [`.github/workflows/node.js.yml`](../../../../.github/workflows/node.js.yml) (fase 1.1): o job `build` deixa de ter `strategy`/`matrix` (e o comentário com o link do calendário do Node), passa a ter `name: build`, e o passo chama-se `Use Node.js 26.x` com `node-version: 26.x`. O job `audit` passa de `22.x` para `26.x` (nome do passo e `node-version`). YAML validado com `python -c "import yaml,sys; yaml.safe_load(open('.github/workflows/node.js.yml'))"` (exit 0).
   - [`backend/Dockerfile`](../../../../backend/Dockerfile) e [`frontend/Dockerfile`](../../../../frontend/Dockerfile) (fase 1.2): `FROM node:26-alpine`. As duas imagens foram construídas com `docker compose build` e o `node -v` dentro dos contentores dá `v26.14.0`.
   - [`backend/package.json`](../../../../backend/package.json) e [`frontend/package.json`](../../../../frontend/package.json) (fase 1.3): `"engines": { "node": "26.x" }` (backend a seguir a `"license"`, frontend a seguir a `"private"`); backend `@types/node` `^24.10.1` → `^26.6.11` (`npm install -D @types/node@^26.6.11`, instalado `26.6.11`, que traz `undici-types` 8.9.0). Os dois lockfiles foram regenerados com `npm install` em Node 26 e têm o `engines` no bloco raiz; `npm ci` limpo passa nos dois.
-  - [`README.md`](../../../../README.md) linha 159 (fase 1.4): `- [Node.js](https://nodejs.org/) \`26.x\` (LTS)`.
+  - [`README.md`](../../../../README.md) linha 159 (fase 1.4): `- [Node.js](https://nodejs.org/) \`26.x\` (LTS)`; depois da análise ao diff, também o badge (linha 9) e a tabela da stack do backend (linha 137) passam a 26 (§3).
 
 ## 2. Pontos a decidir
 
@@ -31,7 +31,10 @@
 - **Contentor do frontend recriado com `-V`.** O `docker compose up -d` reutilizou o volume anónimo antigo de `/usr/src/app/node_modules` (Angular 20.3.25) e o `ng serve` deu 69 erros de compilação. Recriado com `docker compose up -d -V --no-deps poupame_frontend` (o que o §4.3 passo 5 do plano manda fazer no fim), ficou com Angular 22.3.2 e 0 erros. O mesmo vai acontecer a quem fizer o *How to test* sem `-V` (ver §5).
 - **Lockfile do backend: além do `@types/node`/`undici-types`, o `punycode` passa de `"devOptional": true` a `"dev": true`.** Reclassificação feita pelo próprio `npm install` (a cadeia que o tornava opcional mudou com o `@types/node` novo); não muda a versão instalada.
 - **Formatação do job `build`:** a linha em branco que estava entre `build:` e `runs-on:` deu lugar ao `name: build`, como no job `audit`.
-- **O comentário da linha 1 do workflow** ("…run tests across different versions of node") ficou, porque o plano não o refere; deixou de ser verdade (uma só versão, e o job não corre testes).
+- **O comentário da linha 1 do workflow** ("…run tests across different versions of node") deixou de ser verdade (uma só versão, e o job não corre testes) e nenhum PR do plano o corrigia; depois da análise ao diff passou a descrever o que o workflow faz (build do backend e do frontend em Node 26.x e `npm audit`).
+- **Badge e tabela do `README.md` em Node 26 já neste PR** (o plano deixava-os para o PR 6): sem isso, o `README.md` dizia Node 22 nas linhas 9 e 137 e `26.x` na linha 159 até ao fecho.
+- **Tipos dos commits diferentes do §6:** o `3a96ac3` é `ci:` mas inclui os `Dockerfile`, os `package.json` e os lockfiles (o §6 previa `ci`/`build(deps)`), e o `f261390` é `docs:` em vez de `docs(changes):`. Já estavam no GitHub quando a análise os apontou; não foram reescritos.
+- **Porta do frontend no *How to test*:** o §4.2 do plano diz `http://localhost:4201`; o `docker-compose.yml` publica o frontend na `4200`. A porta certa é a 4200 (§5).
 
 ## 4. Por verificar
 
@@ -67,4 +70,5 @@ Com Node 26 (`node -v` → `v26.14.0`):
 - `frontend/package-lock.json` — alterado (fase 1.3)
 - `README.md` — alterado (fase 1.4)
 - `docs/changes/bugfixes/README.md` — alterado (linha do B0020)
+- `docs/changes/bugfixes/B0020-vulnerabilidades-majors-node-26/README.md` — novo (spec aprovada, commit `55c7c3b`)
 - `docs/changes/bugfixes/B0020-vulnerabilidades-majors-node-26/RESULT-PR1.md` — novo (este ficheiro)

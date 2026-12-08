@@ -6,7 +6,7 @@
 
   <p>
     <img src="https://img.shields.io/badge/Angular-22-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/>
-    <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js"/>
+    <img src="https://img.shields.io/badge/Node.js-26-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js"/>
     <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"/>
     <img src="https://img.shields.io/badge/PostgreSQL-latest-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
     <img src="https://img.shields.io/badge/Express-5-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express"/>
@@ -134,7 +134,7 @@ poupa-me/
 
 | Tecnologia | Versão | Descrição                          |
 |------------|--------|------------------------------------|
-| Node.js    | 22     | Runtime                            |
+| Node.js    | 26     | Runtime                            |
 | Express    | 5      | Framework HTTP                     |
 | TypeScript | 5.9    | Tipagem estática                   |
 | TypeORM    | 0.3    | ORM para PostgreSQL                |
