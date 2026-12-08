@@ -5,7 +5,7 @@
   <p><strong>A tua aplicação pessoal de gestão financeira</strong></p>
 
   <p>
-    <img src="https://img.shields.io/badge/Angular-20-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/>
+    <img src="https://img.shields.io/badge/Angular-22-DD0031?style=for-the-badge&logo=angular&logoColor=white" alt="Angular"/>
     <img src="https://img.shields.io/badge/Node.js-22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js"/>
     <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript"/>
     <img src="https://img.shields.io/badge/PostgreSQL-latest-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL"/>
@@ -91,7 +91,7 @@ O projeto segue uma arquitetura **monorepo** com separação clara entre fronten
 
 ```
 poupa-me/
-├── frontend/          # Angular 20 SPA (SSR com Angular Universal)
+├── frontend/          # Angular 22 SPA (SSR com Angular Universal)
 │   └── src/app/
 │       ├── features/  # Módulos por funcionalidade (dashboard, transações, etc.)
 │       ├── layout/    # Componentes de layout (navbar, header, sidebar)

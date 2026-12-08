@@ -5,7 +5,7 @@ note: Fully regenerated on every compile-wiki run — don't hand-edit.
 
 # Estrutura do projeto
 
-Personal finance management web app. Monorepo: Angular 20 SPA (`frontend/`) + Node.js/Express 5
+Personal finance management web app. Monorepo: Angular 22 SPA (`frontend/`) + Node.js/Express 5
 REST API (`backend/`), PostgreSQL via TypeORM. Backend follows DDD/Clean Architecture; frontend
 is organized by feature modules. UI text, domain terms, and commit messages are in Portuguese
 (PT-PT).
@@ -32,7 +32,7 @@ poupa-me/
 │       ├── core/logic/               Result/Either, Guard, AppError
 │       ├── config/index.ts           Env vars (dotenv) + DI registration table
 │       └── index.ts                  Process entry point
-├── frontend/                         Angular 20 standalone-components SPA, SSR (Angular Universal)
+├── frontend/                         Angular 22 standalone-components SPA, SSR (Angular Universal)
 │   └── src/app/
 │       ├── features/<feature>/       auth, bancos, cartoes-credito, categorias, contas,
 │       │   dashboard, despesas-recorrentes, estatisticas, ia-categorizacao,
@@ -57,9 +57,9 @@ for AI-assisted transaction categorization. `swagger-jsdoc` + `swagger-ui-expres
 (`/api-docs`). Testing: Jest (ESM mode), `supertest`, `sinon`,
 `chai` — coverage is currently minimal.
 
-**Frontend** — Angular 20 (standalone components, no NgModules), Angular SSR, `@angular/cdk`,
+**Frontend** — Angular 22 (standalone components, no NgModules), Angular SSR, `@angular/cdk`,
 `@swimlane/ngx-charts` (statistics charts), `picmo` (emoji picker, used for icon selection),
-`dazzle-icons`. Testing: Karma/Jasmine (unit), Cypress (e2e). Storybook 10 for component docs.
+`dazzle-icons`. Testing: Karma/Jasmine (unit), Cypress (e2e). Storybook 11 for component docs.
 
 **Infra** — Docker Compose (Postgres, backend, frontend, Storybook, ngrok tunnel for mobile
 testing), Vercel (production hosting — backend and frontend both needed dedicated fixes to run
