@@ -125,8 +125,8 @@ poupa-me/
 
 | Tecnologia | Versão | Descrição             |
 |------------|--------|-----------------------|
-| Angular    | 20     | Framework SPA com SSR |
-| TypeScript | 5.9    | Tipagem estática      |
+| Angular    | 22     | Framework SPA com SSR |
+| TypeScript | 6.0    | Tipagem estática      |
 | RxJS       | 7.8    | Programação reativa   |
 | Picmo      | 5.8    | Seletor de emojis     |
 
