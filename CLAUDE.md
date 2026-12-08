@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Poupa-me is a personal finance management web app: a monorepo with an Angular 20 SPA (`frontend/`) and a Node.js/Express 5 REST API (`backend/`), backed by PostgreSQL via TypeORM. The backend follows Domain-Driven Design and Clean Architecture; the frontend is organized by feature modules. UI text, domain terms, and commit messages in this repo are in Portuguese (PT-PT) — match that convention (`Banco`, `Conta`, `CartaoCredito`, `DespesaRecorrente`, `Transacao`, etc. are domain names, not translations to fix).
+Poupa-me is a personal finance management web app: a monorepo with an Angular 22 SPA (`frontend/`) and a Node.js/Express 5 REST API (`backend/`), backed by PostgreSQL via TypeORM. The backend follows Domain-Driven Design and Clean Architecture; the frontend is organized by feature modules. UI text, domain terms, and commit messages in this repo are in Portuguese (PT-PT) — match that convention (`Banco`, `Conta`, `CartaoCredito`, `DespesaRecorrente`, `Transacao`, etc. are domain names, not translations to fix).
 
 ## Commands
 
@@ -23,13 +23,13 @@ Poupa-me is a personal finance management web app: a monorepo with an Angular 20
 - `npm run build` — production build
 - `npm test` — Karma/Jasmine unit tests (ChromeHeadless)
 - `npm run test:ci` — unit tests + Cypress e2e (`cy:run`) against `http://localhost:4200`
-- `npm run storybook` / `npm run build-storybook` — component documentation (Storybook 10 + Angular)
+- `npm run storybook` / `npm run build-storybook` — component documentation (Storybook 11 + Angular)
 
 ### Docker (repo root)
 - `docker-compose.yml` spins up Postgres, backend, frontend, Storybook, and an ngrok tunnel (for testing on mobile) together — useful when you need the full stack running at once, e.g. `docker compose up`.
 
 ### CI
-GitHub Actions (`.github/workflows/node.js.yml`) runs on push/PR to `main`: `npm ci` + `npm run build` for both backend and frontend. It does **not** run the test suites — don't assume CI is a safety net for test regressions.
+GitHub Actions (`.github/workflows/node.js.yml`) runs on push/PR to `main` and `develop`: job `build` does `npm ci` + `npm run build` for both backend and frontend; job `audit` (checks `audit (backend)` / `audit (frontend)`, required on both branches) runs `npm audit --audit-level=high` on each lockfile, dev dependencies included, and fails on high/critical vulnerabilities. It does **not** run the test suites — don't assume CI is a safety net for test regressions. Dependabot (`.github/dependabot.yml`) opens grouped weekly PRs against `develop` and ignores majors of Angular/Storybook/ngx-charts and minors of TypeScript/zone.js — those are upgraded by hand with `ng update`.
 
 ## Backend architecture
 
@@ -69,7 +69,7 @@ Key conventions:
 
 ## Frontend architecture
 
-Angular 20 standalone-components app (no NgModules) with SSR (Angular Universal) under `frontend/src/app/`:
+Angular 22 standalone-components app (no NgModules) with SSR (Angular Universal) under `frontend/src/app/`:
 
 ```
 features/<feature>/

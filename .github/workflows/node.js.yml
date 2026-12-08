@@ -5,9 +5,9 @@ name: Node.js CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "develop" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "develop" ]
 
 jobs:
   build:
@@ -44,3 +44,23 @@ jobs:
         echo "=== Frontend: build (if present) ==="
         npm run build --if-present
       shell: bash
+
+  audit:
+    name: audit (${{ matrix.projeto }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        projeto: [backend, frontend]
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Use Node.js 22.x
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22.x
+
+    # Lê só o package-lock.json (sem npm ci). Falha com vulnerabilidades altas ou críticas, dev incluídas.
+    - name: npm audit (${{ matrix.projeto }})
+      working-directory: ./${{ matrix.projeto }}
+      run: npm audit --audit-level=high
