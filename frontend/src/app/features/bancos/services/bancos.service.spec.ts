@@ -31,7 +31,7 @@ describe('BancosService', () => {
 
     const req = httpMock.expectOne(`${environment.apiBaseUrl}/dashboard/${bancoId}`);
     expect(req.request.method).toBe('GET');
-    expect(req.request.withCredentials).toBeTrue();
+    expect(req.request.withCredentials).toBe(true);
     req.flush(dashboard);
   });
 });

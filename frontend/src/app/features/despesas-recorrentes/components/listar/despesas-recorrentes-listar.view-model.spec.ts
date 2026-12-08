@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Subject, of } from 'rxjs';
+import type { Mock, MockedObject } from 'vitest';
 import { DespesasRecorrentesListViewModel } from './despesas-recorrentes-listar.view-model';
 import { TransacoesService } from '../../../transacoes/services/transacoes.service';
 import { TransacoesMapper } from '../../../transacoes/mappers/transacoes.mapper';
@@ -11,9 +12,9 @@ import { NotificationService } from '../../../../services/notification.service';
 import { SelectedBancoService } from '../../../../services/selected-banco.service';
 
 describe('DespesasRecorrentesListViewModel (estado ao voltar à lista)', () => {
-  let transacoes: jasmine.SpyObj<TransacoesService>;
+  let transacoes: MockedObject<TransacoesService>;
   let bancoId$: BehaviorSubject<string | null>;
-  let categoriasGetAll: jasmine.Spy;
+  let categoriasGetAll: Mock;
 
   /** `count` fake transactions with the given status (the mapper is stubbed to pass them through) */
   const items = (count: number, status: string) => of(Array.from({ length: count }, () => ({ status })));
@@ -21,14 +22,17 @@ describe('DespesasRecorrentesListViewModel (estado ao voltar à lista)', () => {
   const newViewModel = () => TestBed.runInInjectionContext(() => new DespesasRecorrentesListViewModel());
 
   beforeEach(() => {
-    spyOn(TransacoesMapper, 'toModelArray').and.callFake(dtos => dtos as unknown as TransacaoModel[]);
-    transacoes = jasmine.createSpyObj<TransacoesService>('TransacoesService',
-      ['getDespesaRecorrenteByStatus', 'getDespesaRecorrenteByCategoria', 'getDespesaRecorrenteByPeriod']);
-    transacoes.getDespesaRecorrenteByStatus.and.callFake(status => items(35, status) as never);
-    transacoes.getDespesaRecorrenteByCategoria.and.returnValue(items(35, 'Pendente') as never);
-    transacoes.getDespesaRecorrenteByPeriod.and.returnValue(items(35, 'Concluído') as never);
+    vi.spyOn(TransacoesMapper, 'toModelArray').mockImplementation(dtos => dtos as unknown as TransacaoModel[]);
+    transacoes = {
+      getDespesaRecorrenteByStatus: vi.fn().mockName('TransacoesService.getDespesaRecorrenteByStatus'),
+      getDespesaRecorrenteByCategoria: vi.fn().mockName('TransacoesService.getDespesaRecorrenteByCategoria'),
+      getDespesaRecorrenteByPeriod: vi.fn().mockName('TransacoesService.getDespesaRecorrenteByPeriod')
+    } as MockedObject<TransacoesService>;
+    transacoes.getDespesaRecorrenteByStatus.mockImplementation(status => items(35, status) as never);
+    transacoes.getDespesaRecorrenteByCategoria.mockReturnValue(items(35, 'Pendente') as never);
+    transacoes.getDespesaRecorrenteByPeriod.mockReturnValue(items(35, 'Concluído') as never);
     bancoId$ = new BehaviorSubject<string | null>('BNC1');
-    categoriasGetAll = jasmine.createSpy('getAll').and.returnValue(of([]));
+    categoriasGetAll = vi.fn().mockName('getAll').mockReturnValue(of([]));
 
     TestBed.configureTestingModule({
       providers: [
@@ -36,7 +40,13 @@ describe('DespesasRecorrentesListViewModel (estado ao voltar à lista)', () => {
         { provide: TransacoesService, useValue: transacoes },
         { provide: DespesasRecorrentesService, useValue: { getSemValorPorTipo: () => of([]) } },
         { provide: CategoriasService, useValue: { getAll: categoriasGetAll } },
-        { provide: NotificationService, useValue: jasmine.createSpyObj('NotificationService', ['success', 'error']) },
+        {
+          provide: NotificationService,
+          useValue: {
+            success: vi.fn().mockName('NotificationService.success'),
+            error: vi.fn().mockName('NotificationService.error')
+          }
+        },
         {
           provide: SelectedBancoService,
           useValue: { selectedBancoId$: bancoId$.asObservable(), get currentBancoId() { return bancoId$.value; } }
@@ -45,6 +55,8 @@ describe('DespesasRecorrentesListViewModel (estado ao voltar à lista)', () => {
     });
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   it('a new list (back from a form) starts with the filters and pages the previous one had', () => {
     const before = newViewModel();
     before.applyPendenteFilters({ categoriaId: 'CAT1', period: '' });
@@ -52,8 +64,8 @@ describe('DespesasRecorrentesListViewModel (estado ao voltar à lista)', () => {
     before.applyConcluidaFilters({ categoriaId: '', period: 'Último Ano' });
     before.concluidaPage = 2;
 
-    transacoes.getDespesaRecorrenteByCategoria.calls.reset();
-    transacoes.getDespesaRecorrenteByPeriod.calls.reset();
+    transacoes.getDespesaRecorrenteByCategoria.mockClear();
+    transacoes.getDespesaRecorrenteByPeriod.mockClear();
     const after = newViewModel();
 
     expect(after.pendenteFilters).toEqual({ categoriaId: 'CAT1', period: '' });
@@ -78,16 +90,16 @@ describe('DespesasRecorrentesListViewModel (estado ao voltar à lista)', () => {
     const oldPendentes = new Subject<unknown[]>();
     const oldConcluidas = new Subject<unknown[]>();
     // Default filters: Pendente has none (loaded by status), Concluído filters by period 'Este Mês'
-    transacoes.getDespesaRecorrenteByStatus.and.callFake((status, bancoId) =>
+    transacoes.getDespesaRecorrenteByStatus.mockImplementation((status, bancoId) =>
       (bancoId === 'BNC1' ? oldPendentes : items(35, status)) as never);
-    transacoes.getDespesaRecorrenteByPeriod.and.callFake((_period, bancoId) =>
+    transacoes.getDespesaRecorrenteByPeriod.mockImplementation((_period, bancoId) =>
       (bancoId === 'BNC1' ? oldConcluidas : items(35, 'Concluído')) as never);
     const vm = newViewModel();
     vm.pendentePage = 3;
     vm.concluidaPage = 3;
 
     const newCategorias = new Subject<never[]>();
-    categoriasGetAll.and.returnValue(newCategorias);
+    categoriasGetAll.mockReturnValue(newCategorias);
     bancoId$.next('BNC2');
     // The previous banco answers while the new one is still loading its categories
     oldPendentes.next(Array.from({ length: 12 }, () => ({ status: 'Pendente' })));

@@ -31,13 +31,13 @@ describe('TransacoesService (paginação)', () => {
 
     const req = httpMock.expectOne(r => r.url === `${environment.apiBaseUrl}/transacao/all-conta`);
     expect(req.request.method).toBe('GET');
-    expect(req.request.withCredentials).toBeTrue();
+    expect(req.request.withCredentials).toBe(true);
     expect(req.request.params.get('page')).toBe('2');
     expect(req.request.params.get('pageSize')).toBe('25');
     expect(req.request.params.get('bancoId')).toBe('BNC1');
     expect(req.request.params.get('categoriaId')).toBe('CAT1');
     expect(req.request.params.get('period')).toBe('Este Mês');
-    expect(req.request.params.has('contaId')).toBeFalse();
+    expect(req.request.params.has('contaId')).toBe(false);
     req.flush(emptyPage);
   });
 
@@ -53,7 +53,7 @@ describe('TransacoesService (paginação)', () => {
     expect(req.request.params.get('categoriaId')).toBe('CAT1');
     expect(req.request.params.get('cartaoCreditoId')).toBe('CC1');
     expect(req.request.params.get('status')).toBe('Pendente');
-    expect(req.request.params.has('period')).toBeFalse();
+    expect(req.request.params.has('period')).toBe(false);
     req.flush({ ...emptyPage, page: 1, pageSize: 10 });
   });
 });
