@@ -3,13 +3,13 @@
 | | |
 | :--- | :--- |
 | **Tipo** | Bugfix (continua o B0019, issue [#93](https://github.com/DiogoMMP/poupa-me/issues/93)) |
-| **PR** | 5 de 6 — branch `fix/vulnerabilidades-majors-node-26-5-storybook-vite` (base: `develop` @ `745a7b0`) |
-| **Estado** | Implementado: fases 5.1–5.6 feitas. Fica por ver os alertas 206, 213, 228 e 233 fecharem no separador *Dependabot alerts* depois do merge, e o passo com Docker da fase 5.6 (ver §4) |
+| **PR** | 5 de 6 — branch `fix/vulnerabilidades-majors-node-26-5-storybook-vite` (base: `develop` @ `745a7b0`; depois da revisão, com `develop` @ `8637cab` integrado, já com o PR 4 #146) |
+| **Estado** | Implementado: fases 5.1–5.6 feitas, mais as decisões da revisão (§3). Fica por ver os alertas 206, 213, 228 e 233 fecharem no separador *Dependabot alerts* depois do merge, o passo com Docker da fase 5.6 e a verificação visual no browser (§4) |
 | **Build** | Node `v26.14.0`. frontend `CI=1 npm run build`: passa sem avisos (linha de base, antes de mudar nada: passa sem avisos) |
 | **Storybook** | `CI=1 npm run build-storybook`: `Storybook build completed successfully`, 35 entradas no `index.json` (linha de base com o builder webpack: passa, as mesmas 35). `npm run storybook`: as 26 stories e as 9 páginas *Docs* renderizam sem erro, as *Docs* mostram os *inputs* de cada componente com *controls*, o painel *Accessibility* corre (visto num Chrome *headless*, ver §5) |
 | **Testes** | frontend `CI=1 npm test`: 11 ficheiros, 26 testes Vitest a passar (linha de base: os mesmos 11/26). Nenhum teste novo |
 | **Audit** | frontend `npm audit`: **0 vulnerabilidades** (linha de base: 6 moderadas — `i18next`, `@compodoc/compodoc`, `minimatch`, `fork-ts-checker-webpack-plugin`, `terser`, `@angular-devkit/build-angular`). `--audit-level=high` exit 0 |
-| **Commits** | Nenhum feito pelo agente |
+| **Commits** | `7e84f36` build(deps) — dependências, lockfile e `angular.json`; `7bb574f` refactor(frontend) — os *imports* nos 11 ficheiros e o `preview.ts` sem Compodoc; `3def1dc` docs(changes) — este RESULT; o *merge* de `develop` (`07fcb34`); e o commit das decisões da revisão (`host`, `allowedHosts`, bloco `FEATURES`, `docker-compose.yml` e este RESULT) |
 
 ## 1. O que foi fechado
 
@@ -25,8 +25,8 @@
 ## 2. Pontos a decidir
 
 - **13 avisos novos do `lightningcss` no `build-storybook`: `'ng-deep' is not recognized as a valid pseudo-element`.** Vêm das regras `.picmo-container ::ng-deep …` dos estilos globais ([`src/styles/_forms.css:181-257`](../../../../frontend/src/styles/_forms.css), 12 regras, e [`src/styles/_components.css:1039`](../../../../frontend/src/styles/_components.css)), que o Storybook carrega pelo `browserTarget`. O builder webpack não os mostrava; o `npm run build` da app continua sem avisos. Num ficheiro de estilos global o `::ng-deep` não é tratado pelo Angular e o browser descarta a regra inteira por causa do pseudo-elemento desconhecido, por isso estas 13 regras provavelmente **já não se aplicam hoje na app** (o *picker* de emojis do `picmo` fica com o estilo por omissão). Não foi mexido (fora do âmbito). Opções: (a) deixar; (b) num PR próprio, tirar o `::ng-deep` destas regras globais (`.picmo-container .picmo__picker …`) e ver no browser se o *picker* muda de aspeto.
-- **Aviso novo do Storybook 11 por causa de `"host": "0.0.0.0"`** no target `storybook`: `Storybook is listening on all network interfaces … they can write files in your project through the WebSocket channel and the MCP server`. O `host` já existia (o contentor `poupame_storybook` precisa dele) e o plano manda mantê-lo. Consequência: com `npm run storybook` fora do Docker, qualquer máquina da mesma rede chega ao Storybook (porta 6006). Opções: (a) deixar; (b) tirar o `host` do `angular.json` e passá-lo só no `docker-compose.yml` (`npm run storybook -- --host 0.0.0.0`), e definir `core.allowedHosts` em `.storybook/main.ts`.
-- **As tabelas das páginas *Docs* mostram agora também *properties* e *methods*** (secções separadas e recolhíveis, além de *inputs* e *outputs*); por exemplo, em *Select* aparecem `activeIndex`, `writeValue`, `registerOnChange`… Não comparei com a linha de base (o Compodoc) no browser, por isso não sei se antes apareciam. Os *controls* editáveis estão nas linhas dos *inputs*. Se não forem desejados, o `angularFilterNonInputControls` do `preview.ts` já não os esconde com este builder; a alternativa seria `parameters.controls.include`/`exclude` por story. Fica para o utilizador ver (§4).
+- ~~**Aviso novo do Storybook 11 por causa de `"host": "0.0.0.0"`.**~~ **Decidido na revisão: corrigido neste PR** (§3).
+- **As tabelas das páginas *Docs* mostram agora também *properties* e *methods*** (secções separadas e recolhíveis, além de *inputs* e *outputs*); por exemplo, em *Select* aparecem `activeIndex`, `writeValue`, `registerOnChange`… Não comparei com a linha de base (o Compodoc) no browser, por isso não sei se antes apareciam. Os *controls* editáveis estão nas linhas dos *inputs*. Se não forem desejados, o `angularFilterNonInputControls` do `preview.ts` já não os esconde com este builder; a alternativa seria `parameters.controls.include`/`exclude` por story. Fica para o utilizador ver (§4). **Decidido na revisão: fica assim.** É o modo por omissão do `@storybook/angular-vite` (`propsTable: 'api'`); o modo antigo, só *inputs*, seria `framework: { name: '@storybook/angular-vite', options: { propsTable: 'inputs' } }` em `.storybook/main.ts`.
 - **`invalid` do `@oxc-parser/binding-wasm32-wasi`.** O `@analogjs/vite-plugin-angular@3.0.1` traz o seu `oxc-parser@0.124.0` (aninhado), cuja dependência opcional `@oxc-parser/binding-wasm32-wasi@0.124.0` é resolvida para a cópia `0.158.0` da raiz (do `@angular/build`), e o `npm ls --all` marca-a `invalid` (3 linhas). É só o *fallback* WebAssembly: no Windows usa o `binding-win32-x64-msvc@0.124.0` aninhado, e o lockfile tem os `binding-linux-x64-musl`/`-gnu@0.124.0` aninhados para o Docker. Não impede nada (`npm ci`, `build-storybook` e o `storybook` correm). Fica registado; desaparece quando o `@analogjs/vite-plugin-angular` subir o `oxc-parser`.
 - **`@analogjs/vite-plugin-angular` é de terceiros** (risco do §5 do plano): o `@storybook/angular-vite@11.0.3` pede `@angular/* >=21 <23` e `@analogjs/vite-plugin-angular >=2.7.3`. No Angular 23 é preciso esperar por versões novas dos dois; o `ignore` de majors do Angular no Dependabot dá esse tempo.
 
@@ -39,13 +39,20 @@
 - **Passo com Docker da fase 5.6 (`docker compose up -d --build poupame_storybook`) não foi feito**: o pedido para este PR era não usar o Docker (outra verificação está a usá-lo). Fica em §4.
 - **Linha de base em Node 26, não em Node 22.** Tirada neste worktree em Node `v26.14.0` com `npm ci` do lockfile de `develop` @ `745a7b0`, antes de qualquer mudança (§4.1 do plano, "linha de base em Node 26"). O `npm audit` da linha de base são as 6 moderadas que o RESULT-PR3 deixou (o §4.1 do plano diz 9, mas é anterior ao PR 3).
 
+- **Bloco `FEATURES.angularFilterNonInputControls` apagado do `preview.ts` (contra a fase 5.4, decisão da revisão).** Com o builder Vite o servidor de *docgen* está ligado e o caminho do Compodoc que lia esta *flag* nunca corre; o modo da tabela vem da opção `propsTable` do *framework*. O bloco não fazia nada, e o comentário ("prevent TypeError inside extractArgTypesFromData") deixou de ser verdade.
+- **Storybook só na rede local quando é preciso (fora do plano, decisão da revisão).** O plano mantinha o `"host": "0.0.0.0"` do target `storybook`. Com ele e sem `allowedHosts`, o Storybook 11 não valida o `Host` e, a partir de qualquer máquina da rede, dá para ler o código e escrever ficheiros do projeto pelo canal WebSocket e pelo servidor MCP (já era assim com o builder webpack). Mudanças:
+  - `frontend/angular.json`: sai o `"host": "0.0.0.0"` do target `storybook` (o do target `serve` não muda). Fora do Docker, o Storybook escuta só em `127.0.0.1`/`::1`.
+  - `docker-compose.yml`: o serviço `poupame_storybook` passa a `command: ["npm", "run", "storybook", "--", "--host=0.0.0.0"]`, porque dentro do contentor tem de escutar em todas as interfaces para o mapeamento de portas funcionar.
+  - `frontend/.storybook/main.ts`: `core: { allowedHosts: ["localhost"] }`. Com uma lista não vazia, o Storybook passa a validar o `Host`: aceita `localhost`, o nome dado em `--host` e os IPs da própria máquina (no contentor, os IPs do contentor), e responde 403 aos outros. Assim, `http://localhost:6006` pelo mapeamento do Docker continua a funcionar e um pedido pelo IP da máquina na rede é recusado.
+  - Visto fora do Docker: `npx ng run frontend:storybook --port 6017` escuta só em `127.0.0.1:6017` e `[::1]:6017`; `GET /index.json` com `Host: localhost` → 200, com `Host: 192.168.1.50:6017` → 403. Com `npm run storybook -- --host=0.0.0.0 --port 6018`: escuta em `0.0.0.0:6018`; `Host: attacker.example` e `Host: 10.0.0.9` → 403; pelo IP da própria máquina (`192.168.1.94`) → 200, porque o Storybook aceita sempre os endereços da máquina onde corre (`isOwnAddress`). No contentor esse IP é o do contentor, não o da máquina, por isso o pedido de outra máquina pela rede deve dar 403 — fica para o passo com Docker (§4). `CI=1 npm run build-storybook` (35 entradas) e `CI=1 npm test` (11/26) depois destas mudanças: passam.
+
 ## 4. Por verificar
 
 - **Ver no browser, de forma visual**, em `cd frontend && npm run storybook` → `http://localhost:6006`:
   1. Abrir cada uma das 26 stories (lista em §5) e confirmar que o componente aparece com o aspeto da app (estilos globais, ícones `dazzle-icons`), em especial *Icon → Catálogo pesquisável*, *Select → Agrupado* e *Transacao Item → Em processamento*.
   2. Abrir as 9 páginas *Docs* e confirmar que a tabela mostra os *inputs* com *controls* editáveis e que mexer num *control* muda a story; decidir se as secções *properties*/*methods* novas são aceitáveis (§2).
   3. Em 2 ou 3 stories, abrir o painel *Accessibility* e confirmar que mostra *Violations*/*Passes*.
-- **Docker:** `docker compose up -d --build poupame_storybook` e abrir `http://localhost:6006` (com o contentor reconstruído com `-V`, para renovar os `node_modules` anónimos — passo manual 5 do §4.3 do plano).
+- **Docker:** `docker compose up -d --build -V poupame_storybook` (o `-V` é obrigatório: sem ele, o volume anónimo de `node_modules` fica com o Storybook webpack e o builder `@storybook/angular-vite` não é encontrado) e abrir `http://localhost:6006` → as stories aparecem. Depois, de outra máquina da rede (ou com `curl -H "Host: <IP da máquina>:6006" http://localhost:6006/index.json`), confirmar que dá 403 (§3).
 - **Os alertas 206, 213, 228 e 233 fecharem no separador *Dependabot alerts*.** Só depois do merge, quando o GitHub ler o lockfile novo; localmente o `npm audit` já dá 0.
 - **O CI (`build`, `audit (frontend)`) no PR.** O `build` do CI não corre o `build-storybook`, por isso o Storybook só é provado localmente.
 
@@ -84,9 +91,9 @@ Com Node 26 (`node -v` → `v26.14.0`), em `frontend/`:
 
 - `frontend/package.json` — alterado (fases 5.1 e 5.5)
 - `frontend/package-lock.json` — alterado (fases 5.1 e 5.5)
-- `frontend/angular.json` — alterado (fase 5.2)
-- `frontend/.storybook/main.ts` — alterado (fase 5.3)
-- `frontend/.storybook/preview.ts` — alterado (fases 5.3 e 5.4)
+- `frontend/angular.json` — alterado (fase 5.2; sem `host` no target `storybook`, §3)
+- `frontend/.storybook/main.ts` — alterado (fase 5.3; `core.allowedHosts`, §3)
+- `frontend/.storybook/preview.ts` — alterado (fases 5.3 e 5.4; sem o bloco `FEATURES`, §3)
 - `frontend/.storybook/tsconfig.json` — alterado (fase 5.4)
 - `frontend/src/stories/button.stories.ts` — alterado (fase 5.3)
 - `frontend/src/stories/entity-card.stories.ts` — alterado (fase 5.3)
@@ -97,4 +104,5 @@ Com Node 26 (`node -v` → `v26.14.0`), em `frontend/`:
 - `frontend/src/stories/select.stories.ts` — alterado (fase 5.3)
 - `frontend/src/stories/sem-valor-section.stories.ts` — alterado (fase 5.3)
 - `frontend/src/stories/transacao-item.stories.ts` — alterado (fase 5.3)
+- `docker-compose.yml` — alterado (`--host=0.0.0.0` no serviço `poupame_storybook`, §3)
 - `docs/changes/bugfixes/B0020-vulnerabilidades-majors-node-26/RESULT-PR5.md` — novo (este ficheiro)
