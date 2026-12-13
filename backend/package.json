@@ -67,7 +67,7 @@
     "swagger-ui-express": "^5.0.1",
     "typedi": "^0.10.0",
     "typeorm": "^1.1.4",
-    "uuid": "^13.0.0",
+    "uuid": "^14.0.3",
     "winston": "^3.18.3"
   },
   "overrides": {
